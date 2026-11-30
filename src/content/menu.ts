@@ -1,4 +1,4 @@
-import { brand } from '../brand'
+import { brand, brandLogoUrl } from '../brand'
 import { isAllowedDestination } from '../destinations/allowlist'
 import { directChart, routeToken } from '../destinations/router'
 import type { MenuModel, MenuRow } from './menu-model'
@@ -102,13 +102,19 @@ function renderPanel(doc: Document, model: MenuModel, onRow: (row: MenuRow) => v
   panel.setAttribute('aria-label', model.title)
   const head = doc.createElement('div')
   head.className = 'head'
+  const logo = doc.createElement('img')
+  logo.className = 'brand-mark'
+  logo.alt = ''
+  logo.src = brandLogoUrl()
+  const copy = doc.createElement('div')
   const title = doc.createElement('div')
   title.className = 'title'
   title.textContent = model.title
   const sub = doc.createElement('div')
   sub.className = 'sub'
   sub.textContent = model.subtitle
-  head.append(title, sub)
+  copy.append(title, sub)
+  head.append(logo, copy)
   panel.append(head)
   if (model.status) {
     const status = doc.createElement('div')

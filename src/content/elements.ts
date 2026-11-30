@@ -37,7 +37,7 @@ class EyedToken extends HTMLElement {
   connectedCallback(): void {
     if (this.shadowRoot) return
     const root = this.attachShadow({ mode: 'open' })
-    root.innerHTML = `<style>${tokenCss}</style><slot></slot><button type="button">${eyeMarkup}</button>`
+    root.innerHTML = `<style>${tokenCss}</style><slot></slot><button type="button">${eyeMarkup()}</button>`
     const button = root.querySelector('button')
     if (!button) return
     this.syncLabel(button)
