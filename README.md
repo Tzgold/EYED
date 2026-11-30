@@ -12,7 +12,7 @@ The name, tagline, colors, and element names live in `src/brand.ts`. Popup and s
 - Marks plain symbols such as `BTC` only when they are known and unlikely to be ordinary words. Words like `LINK` need nearby crypto context.
 - Marks EVM contracts and Solana mints.
 - Opens a known token directly. Shared symbols such as `USDC` open a small chooser.
-- Routes through adapters for DexScreener, GeckoTerminal, TradingView, Birdeye, CoinGecko, CoinMarketCap, Binance, Coinbase, Jupiter, Uniswap, and an https template you write.
+- Routes through adapters for Axiom, FOMO, Pump.fun, GMGN, Padre, DexScreener, GeckoTerminal, TradingView, Birdeye, CoinGecko, CoinMarketCap, Binance, Coinbase, Jupiter, Uniswap, and a coin link you paste from any other terminal.
 - Stores settings and tokens you open on this browser. It does not store page addresses.
 
 No account and no API key. After you click an unrecognized ticker, EYED sends only that symbol or address to DexScreener’s public search.
@@ -38,9 +38,9 @@ npm run build
 4. Choose Load unpacked and select the `dist` folder.
 5. Pin EYED. Alt+Shift+Y toggles detection. Chrome may ask you to confirm the shortcut under Keyboard shortcuts.
 
-The popup chooses the destination and can pause detection. Settings holds chain overrides, the custom template, hidden symbols, and custom tickers.
+The popup chooses the destination and can pause detection. Settings holds chain overrides, your own terminal link, hidden symbols, and custom tickers.
 
-A custom template is an https URL with any of `{symbol}`, `{address}`, `{chain}`, `{name}`, `{query}`, and `{coingeckoId}`. Values are encoded. `{address}` is refused when the token has no contract, so the link is not opened half-empty.
+Pick Axiom, FOMO, Pump.fun, GMGN, or Padre to open the coin on that trade screen. For a terminal that is not listed, paste a link to any coin on that site. EYED replaces the contract in the link. The saved pattern is an https URL and may also use `{symbol}`, `{address}`, `{chain}`, `{name}`, `{query}`, and `{coingeckoId}`. `{address}` is refused when the token has no contract, so the link is not opened half-empty.
 
 ## How the code is split
 

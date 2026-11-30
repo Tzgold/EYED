@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { brand, feedbackHref } from '../brand'
-import { applyTemplate } from '../destinations/template'
+import { applyTemplate, templateFromPaste } from '../destinations/template'
 import { listDestinations } from '../destinations/registry'
 import { CHAIN_LABELS, ROUTABLE_CHAINS } from '../shared/chains'
 import { DEFAULT_SETTINGS } from '../shared/settings'
@@ -91,6 +91,31 @@ function SettingsBody({ settings, update }: { settings: Settings; update: (setti
           />
         </label>
         <p className="hint">{listDestinations().find((item) => item.id === settings.defaultDestination)?.blurb}</p>
+        <label className="field">
+          <span>Add a terminal</span>
+          <textarea
+            value={settings.customDestinationTemplate}
+            spellCheck={false}
+            placeholder="Paste a coin link. Example: https://trade.example.com/solana/So11111111111111111111111111111111111111112"
+            onChange={(event) => {
+              const template = templateFromPaste(event.target.value)
+              void update({
+                ...settings,
+                customDestinationTemplate: template,
+                ...(template.includes('{address}')
+                  ? { useUsualVenue: false, defaultDestination: 'custom' as const }
+                  : {}),
+              })
+            }}
+          />
+        </label>
+        <p className="hint">
+          Axiom, FOMO, Pump.fun, GMGN, and Padre are in the list. For any other site, paste a link to one coin. EYED keeps the path and swaps in the contract you click.
+        </p>
+        {settings.customDestinationTemplate && !preview ? (
+          <p className="error">Use an https link. A pasted contract is replaced with {'{address}'}.</p>
+        ) : null}
+        {preview ? <p className="preview">A click on SOL would open {preview}</p> : null}
         {ROUTABLE_CHAINS.map((chain) => (
           <label className="field" key={chain}>
             <span>{CHAIN_LABELS[chain]}</span>
@@ -112,19 +137,6 @@ function SettingsBody({ settings, update }: { settings: Settings; update: (setti
             />
           </label>
         ))}
-        <label className="field">
-          <span>Custom template</span>
-          <textarea
-            value={settings.customDestinationTemplate}
-            spellCheck={false}
-            placeholder="https://example.com/{chain}/{address}"
-            onChange={(event) => void update({ ...settings, customDestinationTemplate: event.target.value })}
-          />
-        </label>
-        {settings.customDestinationTemplate && !preview ? (
-          <p className="error">Use an https URL. Placeholders: {'{symbol}'} {'{address}'} {'{chain}'} {'{name}'} {'{query}'} {'{coingeckoId}'}.</p>
-        ) : null}
-        {preview ? <p className="preview">{preview}</p> : null}
       </section>
 
       <section className="section">
