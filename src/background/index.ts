@@ -1,4 +1,5 @@
 import { isAllowedDestination } from '../destinations/allowlist'
+import { activateLicense, licenseAllowsOpen, licenseSnapshot, revalidate } from '../license/service'
 import { parseDexScreenerSearch } from '../token/dexscreener'
 import { pushRecent, sanitizeRecent } from '../shared/settings'
 import { loadRecent, loadSettings, saveRecent, saveSettings } from '../shared/storage'
@@ -19,10 +20,26 @@ chrome.commands.onCommand.addListener((command) => {
   void loadSettings().then((settings) => saveSettings({ ...settings, enabled: !settings.enabled }))
 })
 
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.alarms.create('eyed-license', { periodInMinutes: 360 })
+  void revalidate()
+})
+
+chrome.runtime.onStartup.addListener(() => {
+  void revalidate()
+})
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === 'eyed-license') void revalidate()
+})
+
 async function handle(message: unknown, sender: chrome.runtime.MessageSender): Promise<unknown> {
   if (!message || typeof message !== 'object') return { ok: false }
-  const payload = message as { type?: string; url?: string; newTab?: boolean; query?: string; token?: RecentToken }
+  const payload = message as { type?: string; url?: string; newTab?: boolean; query?: string; token?: RecentToken; key?: string }
+  if (payload.type === 'LICENSE_STATUS') return licenseSnapshot()
+  if (payload.type === 'LICENSE_ACTIVATE' && typeof payload.key === 'string') return activateLicense(payload.key)
   if (payload.type === 'OPEN_URL' && typeof payload.url === 'string') {
+    if (!(await licenseAllowsOpen())) return { ok: false }
     const settings = await loadSettings()
     if (!isAllowedDestination(payload.url, settings.customDestinationTemplate)) return { ok: false }
     const create = () => chrome.tabs.create({ url: payload.url })
@@ -37,8 +54,12 @@ async function handle(message: unknown, sender: chrome.runtime.MessageSender): P
     }
     return { ok: true }
   }
-  if (payload.type === 'LOOKUP' && typeof payload.query === 'string') return lookup(payload.query)
+  if (payload.type === 'LOOKUP' && typeof payload.query === 'string') {
+    if (!(await licenseAllowsOpen())) return { ok: false, tokens: [] }
+    return lookup(payload.query)
+  }
   if (payload.type === 'RECORD_RECENT' && payload.token) {
+    if (!(await licenseAllowsOpen())) return { ok: false }
     const token = sanitizeRecent([payload.token])[0]
     if (!token) return { ok: false }
     const list = await loadRecent()

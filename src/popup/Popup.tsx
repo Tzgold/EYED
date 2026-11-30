@@ -7,22 +7,26 @@ import { templateFromPaste } from '../destinations/template'
 import { CHAIN_LABELS } from '../shared/chains'
 import { recentToToken } from '../shared/storage'
 import type { Settings } from '../shared/types'
+import { Activate } from '../ui/Activate'
 import { Wordmark } from '../ui/Mark'
 import { openDestination } from '../ui/open'
 import { Select } from '../ui/Select'
 import { Toggle } from '../ui/Toggle'
 import { useEyedState } from '../ui/useEyedState'
+import { useLicense } from '../ui/useLicense'
 import '../ui/theme.css'
 
 export function Popup() {
+  const license = useLicense()
   const { settings, recent, ready, update, clearRecent } = useEyedState()
-  if (!ready || !settings) {
+  if (!license.ready || !ready || !settings) {
     return (
       <div className="boot">
         <Wordmark />
       </div>
     )
   }
+  if (!license.allowed) return <Activate notice={license.notice} />
   return <PopupBody settings={settings} recent={recent} update={update} clearRecent={clearRecent} />
 }
 

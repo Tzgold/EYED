@@ -6,10 +6,12 @@ import { CHAIN_LABELS, ROUTABLE_CHAINS } from '../shared/chains'
 import { DEFAULT_SETTINGS } from '../shared/settings'
 import { addressStyle } from '../shared/address'
 import type { ChainId, CustomTicker, DestinationId, NormalizedToken, Settings } from '../shared/types'
+import { Activate } from '../ui/Activate'
 import { Wordmark } from '../ui/Mark'
 import { Select } from '../ui/Select'
 import { Toggle } from '../ui/Toggle'
 import { useEyedState } from '../ui/useEyedState'
+import { useLicense } from '../ui/useLicense'
 import '../ui/theme.css'
 
 const sample: NormalizedToken = {
@@ -23,11 +25,19 @@ const sample: NormalizedToken = {
 }
 
 export function Settings() {
+  const license = useLicense()
   const { settings, ready, update } = useEyedState()
-  if (!ready || !settings) {
+  if (!license.ready || !ready || !settings) {
     return (
       <div className="settings">
         <Wordmark />
+      </div>
+    )
+  }
+  if (!license.allowed) {
+    return (
+      <div className="settings-gate">
+        <Activate notice={license.notice} />
       </div>
     )
   }

@@ -1,5 +1,8 @@
+import { licenseAllows } from '../license/access'
+import { loadLicense } from '../license/storage'
 import type { NormalizedToken } from '../shared/types'
 import { loadSettings, subscribeSettings } from '../shared/storage'
+import { brand } from '../brand'
 import type { LookupResult, Runtime } from './start'
 
 export function createExtensionRuntime(): Runtime {
@@ -33,6 +36,19 @@ export function createExtensionRuntime(): Runtime {
       chrome.runtime.sendMessage({ type: 'RECORD_RECENT', token }, () => {
         void chrome.runtime.lastError
       })
+    },
+    async license() {
+      const state = await loadLicense()
+      return licenseAllows(state.record, Date.now())
+    },
+    subscribeLicense(listener) {
+      if (!chrome.storage?.onChanged) return () => undefined
+      const wrapped = (changes: { [key: string]: chrome.storage.StorageChange }, area: chrome.storage.AreaName) => {
+        if (area !== 'local' || !changes[brand.licenseKey]) return
+        void loadLicense().then((state) => listener(licenseAllows(state.record, Date.now())))
+      }
+      chrome.storage.onChanged.addListener(wrapped)
+      return () => chrome.storage.onChanged.removeListener(wrapped)
     },
   }
 }
