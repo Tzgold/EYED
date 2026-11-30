@@ -34,6 +34,11 @@ export type DestinationId =
   | 'coinbase'
   | 'jupiter'
   | 'uniswap'
+  | 'axiom'
+  | 'fomo'
+  | 'pumpfun'
+  | 'gmgn'
+  | 'padre'
   | 'custom'
 
 export type Confidence = 'exact' | 'high' | 'context' | 'ambiguous' | 'unresolved'
