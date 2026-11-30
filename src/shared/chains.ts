@@ -143,7 +143,7 @@ export function detectChain(text: string): ChainId | null {
 }
 
 const CRYPTO_CONTEXT =
-  /\b(crypto|cryptocurrency|token|coin|memecoin|meme\s+coin|airdrop|blockchain|defi|dex|wallet|contract|mint|coingecko|coinmarketcap|dexscreener|birdeye|bullish|bearish|market\s?cap|mcap|ticker)\b/i
+  /\b(crypto|cryptocurrency|tokens?|coins?|memecoins?|meme\s+coins?|airdrop|blockchain|defi|dex|wallet|contract|mint|coingecko|coinmarketcap|dexscreener|birdeye|bullish|bearish|market\s?cap|mcap|ticker)\b/i
 
 export function hasCryptoContext(text: string): boolean {
   return CRYPTO_CONTEXT.test(text) || detectChain(text) !== null

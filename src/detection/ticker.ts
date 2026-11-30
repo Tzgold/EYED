@@ -2,7 +2,7 @@ import { canonicalSymbol, COIN_NAMES, isBareSafe, isKnownSymbol } from '../token
 import type { Candidate, CustomTicker, Settings } from '../shared/types'
 import { detectChain, hasCryptoContext } from '../shared/chains'
 import { isEvmAddress, isSolanaAddress } from '../shared/address'
-import { isBlockedSymbol, stripTradingPair } from './filters'
+import { equityVenue, isBlockedSymbol, isHashtagNoise, stripTradingPair } from './filters'
 
 export interface DetectIndex {
   hidden: Set<string>
@@ -17,6 +17,7 @@ const MAX_PER_NODE = 20
 export function findCandidates(text: string, index: DetectIndex, context = text): Candidate[] {
   if (!text || text.length > 50_000) return []
   const DOLLAR = /(^|[^A-Za-z0-9])\$([A-Za-z][A-Za-z0-9]{1,14})(?![A-Za-z0-9])/g
+  const HASH = /(^|[^A-Za-z0-9])#([A-Za-z][A-Za-z0-9]{1,14})(?![A-Za-z0-9])/g
   const BARE = /(^|[^A-Za-z0-9])([A-Z][A-Z0-9]{1,9})(?![A-Za-z0-9])/g
   const EVM = /(^|[^A-Za-z0-9])(0x[a-fA-F0-9]{40})(?![A-Za-z0-9])/g
   const SOL = /(^|[^A-Za-z0-9])([1-9A-HJ-NP-Za-km-z]{43,44})(?![A-Za-z0-9])/g
@@ -63,7 +64,7 @@ export function findCandidates(text: string, index: DetectIndex, context = text)
       const start = (match.index ?? 0) + match[1].length
       const end = start + 1 + raw.length
       const nearby = focus(text, start, end, context)
-      const ticker = acceptTicker(raw, index, true, nearby)
+      const ticker = acceptTicker(raw, index, 'dollar', nearby)
       if (!ticker) continue
       found.push({
         kind: 'ticker',
@@ -71,7 +72,24 @@ export function findCandidates(text: string, index: DetectIndex, context = text)
         end,
         text: text.slice(start, end),
         symbol: ticker,
-        chainHint: detectChain(nearby),
+        chainHint: equityVenue(ticker) ? null : detectChain(nearby),
+      })
+    }
+    for (const match of text.matchAll(HASH)) {
+      const raw = match[2]
+      if (!raw) continue
+      const start = (match.index ?? 0) + match[1].length
+      const end = start + 1 + raw.length
+      const nearby = focus(text, start, end, context)
+      const ticker = acceptTicker(raw, index, 'hash', nearby)
+      if (!ticker) continue
+      found.push({
+        kind: 'ticker',
+        start,
+        end,
+        text: text.slice(start, end),
+        symbol: ticker,
+        chainHint: equityVenue(ticker) ? null : detectChain(nearby),
       })
     }
   }
@@ -101,7 +119,7 @@ export function findCandidates(text: string, index: DetectIndex, context = text)
       if (text[start - 1] === '$') continue
       const end = start + raw.length
       const nearby = focus(text, start, end, context)
-      const ticker = acceptTicker(raw, index, false, nearby)
+      const ticker = acceptTicker(raw, index, 'bare', nearby)
       if (!ticker) continue
       found.push({
         kind: 'ticker',
@@ -135,22 +153,32 @@ function chainNear(text: string, start: number, end: number, context: string): R
   return detectChain(focus(text, start, end, context))
 }
 
-function acceptTicker(raw: string, index: DetectIndex, dollar: boolean, context: string): string | null {
+function acceptTicker(raw: string, index: DetectIndex, kind: 'dollar' | 'hash' | 'bare', context: string): string | null {
   const known = (base: string) => isKnownSymbol(canonicalSymbol(base)) || index.custom.has(base)
   const stripped = stripTradingPair(raw, known)
   if (!stripped) return null
   const symbol = canonicalSymbol(stripped)
-  if (symbol.length < 2 || symbol.length > 10) return null
+  if (symbol.length < 2 || symbol.length > 12) return null
   if (index.hidden.has(symbol)) return null
   if (index.custom.has(symbol)) return symbol
-  if (isBlockedSymbol(symbol)) return null
-  if (!dollar) {
+  if (equityVenue(symbol)) return kind === 'bare' ? null : symbol
+  if (isBlockedSymbol(symbol) || isHashtagNoise(symbol)) return null
+  if (kind === 'bare') {
     if (!isKnownSymbol(symbol)) return null
     if (!isBareSafe(symbol) && !hasCryptoContext(context)) return null
-  } else if (symbol.length === 2 && !isKnownSymbol(symbol)) {
+    return symbol
+  }
+  if (kind === 'hash') {
+    if (isKnownSymbol(symbol) || looksLikeCoinTag(raw)) return symbol
     return null
   }
+  if (symbol.length === 2 && !isKnownSymbol(symbol)) return null
   return symbol
+}
+
+function looksLikeCoinTag(raw: string): boolean {
+  if (/^[A-Z][A-Z0-9]{1,11}$/.test(raw)) return true
+  return /[A-Z]/.test(raw) && /[a-z]/.test(raw)
 }
 
 export function createDetectIndex(settings: Settings): DetectIndex {

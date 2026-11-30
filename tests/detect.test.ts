@@ -24,9 +24,11 @@ describe('ticker detection', () => {
     expect(match?.end).toBe(4)
   })
 
-  it('ignores prices, fiat, equities, and ordinary abbreviations', () => {
+  it('ignores prices, fiat, and ordinary abbreviations, and keeps stock cashtags', () => {
     const text = 'The CEO raised $100 and $USD 5 while $SPY lagged and the API shipped. $BTC rallied.'
-    expect(symbols(text)).toEqual(['BTC'])
+    expect(symbols(text)).toEqual(['SPY', 'BTC'])
+    expect(symbols('$TSLA')).toEqual(['TSLA'])
+    expect(symbols('TSLA', { detectBareTickers: true })).toEqual([])
   })
 
   it('ignores email addresses and code-like dollar amounts', () => {
@@ -65,6 +67,14 @@ describe('ticker detection', () => {
 
   it('does not treat substrings as tickers', () => {
     expect(symbols('ABSOLUTE SOLAR SOLUTION', { detectBareTickers: true })).toEqual([])
+  })
+
+  it('marks coin hashtags, including a name that could be a memecoin', () => {
+    const coins = 'why is in GTA6 people only talks about the coins weather it is #DCI or #DacityCoin.'
+    expect(symbols(coins)).toEqual(['DCI', 'DACITYCOIN'])
+    expect(symbols('what about #JASON and #Lucia ???')).toEqual(['JASON', 'LUCIA'])
+    expect(symbols('rasmr @rasmr_eth')).toEqual([])
+    expect(symbols('#SOL')).toEqual(['SOL'])
   })
 })
 
