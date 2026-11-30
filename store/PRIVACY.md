@@ -4,7 +4,7 @@ EYED reads text that is already visible on a page so it can find tickers and con
 
 The extension stores settings on the device: your destination, detection switches, hidden symbols, custom tickers, and tokens you choose to open. It does not store the address of the page, your browsing history, or wallet information.
 
-EYED does not run its own server and does not require an account.
+EYED does not require an account. Ticker detection does not use a server. A license check sends only the license key and an installation id to the EYED site, which asks Polar if the key is still valid. The page you are reading is not part of that request.
 
 When you click an unrecognized ticker, or a contract whose chain is not clear from the surrounding text, EYED sends only that symbol or address to `api.dexscreener.com` so it can list possible tokens. Scanning a page does not make that request. If the lookup fails, search links still work.
 

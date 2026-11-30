@@ -8,14 +8,16 @@ The name, tagline, colors, and element names live in `src/brand.ts`. Popup and s
 
 ## What it does
 
-- Marks `$SOL`, `$PEPE`, and other dollar tickers. Prices, fiat codes, and common stock cashtags are left alone.
+- Marks `$SOL`, `$PEPE`, stock cashtags, and other dollar tickers. Prices and fiat codes are left alone.
 - Marks plain symbols such as `BTC` only when they are known and unlikely to be ordinary words. Words like `LINK` need nearby crypto context.
 - Marks EVM contracts and Solana mints.
 - Opens a known token directly. Shared symbols such as `USDC` open a small chooser.
 - Routes through adapters for Axiom, FOMO, Pump.fun, GMGN, Padre, DexScreener, GeckoTerminal, TradingView, Birdeye, CoinGecko, CoinMarketCap, Binance, Coinbase, Jupiter, Uniswap, and a coin link you paste from any other terminal.
 - Stores settings and tokens you open on this browser. It does not store page addresses.
 
-No account and no API key. After you click an unrecognized ticker, EYED sends only that symbol or address to DexScreener’s public search.
+No account. After you click an unrecognized ticker, EYED sends only that symbol or address to DexScreener’s public search. A license check sends only the key and an installation id to the EYED site.
+
+The marketing site, Polar checkout, and license API live in `site/`. Setup is in `site/SETUP.md`.
 
 ## Commands
 
