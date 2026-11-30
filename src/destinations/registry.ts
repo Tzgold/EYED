@@ -9,10 +9,16 @@ import { dexscreener } from './dexscreener'
 import { geckoterminal } from './geckoterminal'
 import { jupiter } from './jupiter'
 import { tradingview } from './tradingview'
+import { axiom, fomo, gmgn, padre, pumpfun } from './terminals'
 import { uniswap } from './uniswap'
 import type { DestinationAdapter } from './types'
 
 const ADAPTERS: DestinationAdapter[] = [
+  axiom,
+  fomo,
+  pumpfun,
+  gmgn,
+  padre,
   dexscreener,
   geckoterminal,
   tradingview,
