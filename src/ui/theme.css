@@ -1,12 +1,12 @@
 :root {
-  color-scheme: dark;
-  --bg: #101113;
-  --text: #eceae6;
-  --muted: #9a978f;
-  --faint: #6f6c66;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.16);
-  --accent: #d6f25c;
+  color-scheme: light;
+  --bg: #f7f6f3;
+  --text: #141614;
+  --muted: #5d645e;
+  --faint: #8a9088;
+  --line: rgba(20, 22, 20, 0.08);
+  --line-strong: rgba(20, 22, 20, 0.16);
+  --accent: #c6f24a;
   --accent-ink: #17180c;
   --danger: #ffb4a8;
   --font: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
@@ -34,7 +34,13 @@ button { cursor: pointer; }
   align-items: center;
 }
 
-.wordmark svg { color: var(--text); display: block; }
+.wordmark img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: block;
+  box-shadow: 0 6px 16px rgba(20, 28, 22, 0.08);
+}
 
 .name {
   font-size: 13px;
@@ -50,10 +56,29 @@ button { cursor: pointer; }
 
 .boot { padding: 18px 16px; }
 
+.activate { display: grid; gap: 10px; }
+.activate h1 { font-size: 15px; font-weight: 650; margin: 12px 0 0; letter-spacing: 0; }
+.activate p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.activate .error { color: var(--danger); }
+.activate .primary {
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-weight: 650;
+}
+.activate .primary:disabled { opacity: 0.55; cursor: default; }
+.activate a { color: var(--text); }
+.settings-gate { max-width: 420px; margin: 64px auto; padding: 0 20px; }
+
 .popup {
   width: 340px;
   padding: 16px 16px 12px;
   overflow: visible;
+  background:
+    radial-gradient(280px 140px at 0 0, rgba(198, 242, 74, 0.42), transparent 72%),
+    var(--bg);
 }
 
 .popup header { margin-bottom: 14px; }
@@ -183,6 +208,10 @@ select {
   max-width: 680px;
   margin: 0 auto;
   padding: 36px 28px 72px;
+  background:
+    radial-gradient(420px 180px at 0 0, rgba(198, 242, 74, 0.38), transparent 70%),
+    var(--bg);
+  min-height: 100vh;
 }
 
 .settings header { margin-bottom: 8px; }
@@ -210,10 +239,10 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: #141516;
-  color: #f4f1ea;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 2px;
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
   padding: 7px 8px 7px 10px;
   text-align: left;
   line-height: 1.2;
@@ -230,7 +259,7 @@ select {
   height: 0;
   border-left: 4px solid transparent;
   border-right: 4px solid transparent;
-  border-top: 5px solid #c8c4ba;
+  border-top: 5px solid var(--muted);
   flex: none;
 }
 
@@ -242,12 +271,12 @@ select {
   max-height: 280px;
   overflow: auto;
   margin: 0;
-  background: #121314;
-  color: #f4f1ea;
-  border: 1px solid rgba(214, 242, 92, 0.45);
-  border-radius: 2px;
+  background: #fff;
+  color: var(--text);
+  border: 1px solid rgba(20, 22, 20, 0.1);
+  border-radius: 10px;
   padding: 4px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 14px 36px rgba(20, 28, 22, 0.12);
 }
 
 .picker-menu button {
@@ -255,21 +284,21 @@ select {
   align-items: center;
   width: 100%;
   text-align: left;
-  background: #121314;
-  color: #f4f1ea;
+  background: transparent;
+  color: var(--text);
   border: 0;
-  border-radius: 1px;
+  border-radius: 7px;
   padding: 7px 10px;
   font-size: 13px;
   line-height: 1.3;
 }
 
 .picker-menu button.on {
-  background: #232814;
-  color: #d6f25c;
+  background: #eef8c4;
+  color: var(--text);
 }
 
-.picker-menu button:hover { background: #1c1e18; color: #ffffff; }
+.picker-menu button:hover { background: #f3f6ee; color: var(--text); }
 
 .field { position: relative; z-index: 0; }
 
