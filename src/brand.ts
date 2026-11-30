@@ -12,17 +12,27 @@ export const brand = {
   menuElement: 'eyed-menu',
   settingsKey: 'eyed.settings',
   recentKey: 'eyed.recent',
+  licenseKey: 'eyed.license',
   colors: {
-    bg: '#101113',
-    text: '#ECEAE6',
-    muted: '#9A978F',
-    accent: '#D6F25C',
+    bg: '#F7F6F3',
+    text: '#141614',
+    muted: '#5D645E',
+    accent: '#C6F24A',
     accentInk: '#17180C',
   },
 } as const
 
-export const eyePath =
-  'M1.15 8.05C2.75 5.25 5.15 3.8 8 3.8s5.25 1.45 6.85 4.25C13.25 10.85 10.85 12.3 8 12.3S2.75 10.85 1.15 8.05z'
+export function brandLogoUrl(): string {
+  const runtime = globalThis.chrome?.runtime
+  if (runtime?.getURL) {
+    try {
+      return runtime.getURL('brand/eyed-icon-lime.png')
+    } catch {
+      // jsdom and the demo page have no extension runtime.
+    }
+  }
+  return 'brand/eyed-icon-lime.png'
+}
 
 export function feedbackHref(): string {
   const subject = encodeURIComponent(`${brand.name} feedback`)
