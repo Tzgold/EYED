@@ -1,10 +1,11 @@
 import { brand } from '../brand'
 import { getAdapter } from '../destinations/registry'
 import { routeToken } from '../destinations/router'
-import { createDetectIndex, findCandidates } from '../detection/ticker'
+import { createDetectIndex } from '../detection/ticker'
 import { resolveCandidate } from '../token/resolve'
 import type { Candidate, Settings } from '../shared/types'
 import { defineEyedElements } from './elements'
+import { absorbLeadingMark, matchesInText } from './reading'
 import { shouldSkipElement, shouldSkipText } from './skip'
 
 export interface ScanSession {
@@ -79,8 +80,9 @@ function collectTextNodes(root: Node, session: ScanSession): Text[] {
 function annotateTextNode(node: Text, session: ScanSession, budget: number): number {
   if (budget <= 0 || session.processed.get(node) === session.generation) return 0
   if (shouldSkipText(node) || !node.parentNode) return 0
+  absorbLeadingMark(node)
   const context = localContext(node)
-  const matches = findCandidates(node.data, createDetectIndex(session.settings), context)
+  const matches = matchesInText(node.data, '', createDetectIndex(session.settings), context)
   if (matches.length === 0) {
     session.processed.set(node, session.generation)
     return 0
@@ -99,11 +101,11 @@ function annotateTextNode(node: Text, session: ScanSession, budget: number): num
       fragment.append(remember(doc.createTextNode(node.data.slice(cursor, match.start)), session))
     }
     const element = doc.createElement(brand.element)
-    element.textContent = match.text
-    element.setAttribute('data-kind', match.kind)
+    element.textContent = match.slice
+    element.setAttribute('data-kind', match.candidate.kind)
     element.setAttribute('data-visibility', session.settings.iconVisibility)
     element.setAttribute('data-size', session.settings.iconSize)
-    element.setAttribute('data-label', labelFor(match, session.settings))
+    element.setAttribute('data-label', labelFor(match.candidate, session.settings))
     element.style.setProperty('display', 'inline', 'important')
     fragment.append(element)
     cursor = match.end

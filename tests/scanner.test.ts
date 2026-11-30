@@ -33,6 +33,17 @@ describe('page scanning', () => {
     expect(shouldSkipElement(document.querySelector('code'))).toBe(true)
   })
 
+  it('joins a cashtag that was split across inline nodes and ignores invisible breaks', () => {
+    document.body.innerHTML = '<p id="split"><span>$</span><span>SOL</span> today</p><p id="zw">Buy $S\u200bOL now</p>'
+    expect(scanRoot(document.body, session())).toBe(2)
+    expect(document.querySelector('#split')?.textContent).toBe('$SOL today')
+    expect(document.querySelector('#split')?.querySelector(brand.element)?.textContent).toBe('$SOL')
+    const hidden = document.querySelector('#zw')?.querySelector(brand.element)?.textContent ?? ''
+    expect(hidden.replace(/\u200b/g, '')).toBe('$SOL')
+    document.body.innerHTML = '<p><span>costs $</span><span>Send help</span></p>'
+    expect(scanRoot(document.body, session())).toBe(0)
+  })
+
   it('marks a ticker inside a link without replacing the link', () => {
     document.body.innerHTML = '<a id="sol" href="https://example.com/sol">$SOL</a>'
     scanRoot(document.body, session())
