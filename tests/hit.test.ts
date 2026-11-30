@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cashtagFromHref, hitFromClick, tickerAround } from '../src/content/hit'
+import { cashtagFromHref, hashtagFromHref, hitFromClick, tickerAround } from '../src/content/hit'
 
 describe('cashtag clicks', () => {
   it('reads an X search link as the ticker', () => {
@@ -21,5 +21,13 @@ describe('cashtag clicks', () => {
     expect(hit?.text).toBe('$ANSEM')
     expect(hit?.anchor).toBe(link)
     expect(hitFromClick(document.querySelector('p'))).toBeNull()
+  })
+
+  it('does not treat a profile name as a ticker', () => {
+    document.body.innerHTML = '<a href="/rasmr_eth">rasmr</a>'
+    expect(hitFromClick(document.querySelector('a'))).toBeNull()
+    document.body.innerHTML = '<a href="/hashtag/DCI">#DCI</a>'
+    expect(hashtagFromHref('/hashtag/DCI?src=hashtag_click')).toBe('DCI')
+    expect(hitFromClick(document.querySelector('a'))?.text).toBe('#DCI')
   })
 })

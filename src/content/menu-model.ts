@@ -40,7 +40,7 @@ export function buildMenuModel(args: {
     const label = getAdapter(route.destinationId).label
     rows.push({
       id: 'open',
-      label: route.mode === 'exact' ? `Open chart on ${label}` : `Open on ${label}`,
+      label: `Open on ${label}`,
       detail: route.reason ?? tokenLine(token),
       token,
       primary: true,

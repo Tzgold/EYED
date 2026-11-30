@@ -17,6 +17,35 @@ export function cashtagFromHref(href: string, base = 'https://x.com'): string | 
   }
 }
 
+export function hashtagFromHref(href: string, base = 'https://x.com'): string | null {
+  if (!href) return null
+  try {
+    const url = new URL(href, base)
+    const path = url.pathname.match(/\/hashtag\/([^/]+)/i)
+    const raw = path?.[1] ? decodeURIComponent(path[1]) : ''
+    if (/^[A-Za-z][A-Za-z0-9]{1,14}$/.test(raw)) return raw
+    const query = url.searchParams.get('q') ?? ''
+    const match = query.match(/^#([A-Za-z][A-Za-z0-9]{1,14})$/)
+    return match?.[1] ?? null
+  } catch {
+    return null
+  }
+}
+
+/** Profile links are names, not tickers. `/rasmr_eth` must not open a coin. */
+export function isProfileHref(href: string, base = 'https://x.com'): boolean {
+  if (!href || cashtagFromHref(href, base) || hashtagFromHref(href, base)) return false
+  try {
+    const url = new URL(href, base)
+    if (!/^\/[A-Za-z0-9_]{1,30}$/.test(url.pathname) || url.search) return false
+    if (href.startsWith('/')) return true
+    const host = url.hostname.replace(/^www\./, '')
+    return host === 'x.com' || host === 'twitter.com'
+  } catch {
+    return false
+  }
+}
+
 /** The ticker word sitting under a caret, including a `$` that lives in the previous node. */
 export function tickerAround(data: string, offset: number, previousChar = ''): string | null {
   if (!data) return null
@@ -38,10 +67,16 @@ export function hitFromClick(target: EventTarget | null): TextHit | null {
   if (!element) return null
   const link = element.closest('a, [role="link"]')
   if (!(link instanceof HTMLElement)) return null
-  const fromHref = cashtagFromHref(link.getAttribute('href') ?? '')
+  const href = link.getAttribute('href') ?? ''
+  if (isProfileHref(href)) return null
+  const fromHref = cashtagFromHref(href)
   const visible = (link.textContent ?? '').replace(/\s+/g, '')
   if (fromHref && (visible === fromHref || visible === fromHref.slice(1))) {
     return { text: fromHref, context: contextOf(link), anchor: link }
+  }
+  const hash = hashtagFromHref(href)
+  if (hash && visible.replace(/^#/, '').toLowerCase() === hash.toLowerCase()) {
+    return { text: visible.startsWith('#') ? visible : `#${hash}`, context: contextOf(link), anchor: link }
   }
   const exact = (link.textContent ?? '').replace(/\s+/g, ' ').trim()
   if (exact.length <= 32 && (TICKER.test(exact) || /^[A-Za-z][A-Za-z ]{2,24}$/.test(exact))) {

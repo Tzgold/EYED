@@ -1,6 +1,8 @@
 import { eyeMarkup } from './styles'
+import { cashtagFromHref, hashtagFromHref, isProfileHref } from './hit'
 import { createDetectIndex, findCandidates } from '../detection/ticker'
 import { shouldSkipElement, shouldSkipText } from './skip'
+import type { Candidate } from '../shared/types'
 import type { ScanSession } from './scanner'
 
 export function prefersOverlay(hostname: string): boolean {
@@ -34,9 +36,11 @@ export function createOverlay(
 
   const place = () => {
     frame = 0
-    for (const pin of pins) {
-      if (!pin.node.isConnected) {
-        pin.button.hidden = true
+    for (let index = pins.length - 1; index >= 0; index -= 1) {
+      const pin = pins[index]
+      if (!pin || !pin.node.isConnected || pin.node.data.slice(pin.start, pin.end) !== pin.text) {
+        pin?.button.remove()
+        pins.splice(index, 1)
         continue
       }
       const rect = pin.range.getClientRects()[0]
@@ -74,10 +78,14 @@ export function createOverlay(
       return
     }
     const parent = node.parentElement
-    if (!parent) return
+    if (!parent || skipChrome(parent)) return
     drop(node)
-    const context = parent.textContent ?? node.data
+    const context = tweetContext(parent)
     const matches = findCandidates(node.data, createDetectIndex(session.settings), context)
+    const linked = linkMatch(node, session, context)
+    if (linked && !matches.some((match) => match.start === linked.start && match.end === linked.end)) {
+      matches.unshift(linked)
+    }
     if (matches.length === 0) {
       session.processed.set(node, session.generation)
       return
@@ -101,10 +109,14 @@ export function createOverlay(
       button.addEventListener('click', (event) => {
         event.preventDefault()
         event.stopPropagation()
+        if (node.data.slice(match.start, match.end) !== match.text) {
+          button.remove()
+          return
+        }
         onOpen(parent, match.text, context)
       })
       layer.append(button)
-      pins.push({ node, range, button })
+      pins.push({ node, range, button, text: match.text, start: match.start, end: match.end })
     }
     session.processed.set(node, session.generation)
     schedule()
@@ -143,6 +155,38 @@ interface Pin {
   node: Text
   range: Range
   button: HTMLButtonElement
+  text: string
+  start: number
+  end: number
+}
+
+function skipChrome(element: HTMLElement): boolean {
+  if (element.closest('[data-testid="User-Name"], [data-testid="UserAvatar"]')) return true
+  const link = element.closest('a, [role="link"]')
+  return link instanceof HTMLElement && isProfileHref(link.getAttribute('href') ?? '')
+}
+
+function tweetContext(element: HTMLElement): string {
+  const tweet = element.closest('article')?.querySelector('[data-testid="tweetText"]')
+  const text = tweet?.textContent || element.parentElement?.textContent || element.textContent || ''
+  return text.length <= 700 ? text : text.slice(0, 700)
+}
+
+function linkMatch(node: Text, session: ScanSession, context: string): Candidate | null {
+  const parent = node.parentElement
+  const link = parent?.closest('a, [role="link"]')
+  if (!(link instanceof HTMLElement)) return null
+  const href = link.getAttribute('href') ?? ''
+  const cashtag = cashtagFromHref(href)
+  const hash = hashtagFromHref(href)
+  const raw = cashtag ? cashtag.slice(1) : hash
+  if (!raw) return null
+  const marked = cashtag ?? `#${raw}`
+  const found = findCandidates(marked, createDetectIndex(session.settings), context).find((item) => item.kind === 'ticker')
+  if (!found) return null
+  const at = node.data.toLowerCase().indexOf(raw.toLowerCase())
+  if (at < 0) return null
+  return { ...found, start: at, end: at + raw.length, text: node.data.slice(at, at + raw.length) }
 }
 
 const pinStyle: Partial<CSSStyleDeclaration> = {

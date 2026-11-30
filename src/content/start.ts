@@ -1,6 +1,7 @@
 import { brand } from '../brand'
 import { isAllowedDestination } from '../destinations/allowlist'
-import { directChart } from '../destinations/router'
+import { equityVenue } from '../detection/filters'
+import { destinationFor, directChart, firstOpenable, isTerminal, marketBySymbol, stockChart } from '../destinations/router'
 import { createDetectIndex, findCandidates } from '../detection/ticker'
 import { canUseCustomElements, setActivateHandler } from './elements'
 import { hitFromClick, hitFromPoint } from './hit'
@@ -67,19 +68,56 @@ export async function startPage(runtime: Runtime): Promise<PageController> {
       void presentMenu(anchor, resolution, session, runtime, menu)
       return
     }
+    const chosen = destinationFor(
+      resolution.token ?? {
+        symbol: candidate.symbol,
+        name: candidate.symbol,
+        chain: candidate.chainHint ?? 'generic',
+        confidence: 'unresolved',
+        source: 'unresolved',
+      },
+      session.settings,
+    )
     if (resolution.status === 'unique' && resolution.token && publish(resolution.token)) return
+    if (isTerminal(chosen)) {
+      if (equityVenue(candidate.symbol) && openMarket(chosen, candidate.symbol)) return
+      void openFromLookup(anchor, resolution, candidate.chainHint, chosen)
+      return
+    }
+    if (equityVenue(candidate.symbol)) {
+      const chart = stockChart(candidate.symbol)
+      if (chart && isAllowedDestination(chart.url, session.settings.customDestinationTemplate)) {
+        runtime.openUrl(chart.url, session.settings.openInNewTab)
+        if (resolution.token) runtime.recordRecent(toRecent(resolution.token))
+        menu.close()
+      }
+      return
+    }
     if (resolution.status === 'ambiguous' && !resolution.needsLookup) {
       void presentMenu(anchor, resolution, session, runtime, menu)
       return
     }
-    void openFromLookup(anchor, resolution, candidate.chainHint)
+    void openFromLookup(anchor, resolution, candidate.chainHint, chosen)
   }
 
-  const openFromLookup = async (anchor: HTMLElement, resolution: Resolution, chainHint: Candidate['chainHint']) => {
+  const openMarket = (id: Parameters<typeof marketBySymbol>[0], symbol: string): boolean => {
+    const market = marketBySymbol(id, symbol, session.settings)
+    if (!market || !isAllowedDestination(market.url, session.settings.customDestinationTemplate)) return false
+    runtime.openUrl(market.url, session.settings.openInNewTab)
+    menu.close()
+    return true
+  }
+
+  const openFromLookup = async (
+    anchor: HTMLElement,
+    resolution: Resolution,
+    chainHint: Candidate['chainHint'],
+    chosen: Parameters<typeof marketBySymbol>[0],
+  ) => {
     const result = await runtime.lookup(resolution.query)
-    const pool = chainHint ? result.tokens.filter((token) => token.chain === chainHint) : result.tokens
-    const picked = pool[0] ?? result.tokens[0]
+    const picked = firstOpenable(result.tokens, session.settings, chainHint)
     if (picked && publish(picked)) return
+    if (isTerminal(chosen) && openMarket(chosen, resolution.query)) return
     if (result.tokens.length > 1) {
       void presentMenu(
         anchor,

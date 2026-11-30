@@ -70,7 +70,9 @@ export class MenuController {
       })
       return
     }
-    const url = row.url ?? (row.token ? (directChart(row.token, settings)?.url ?? routeToken(row.token, settings).url) : undefined)
+    const chart = row.token ? directChart(row.token, settings) : null
+    const fallback = row.token && settings.useUsualVenue ? routeToken(row.token, settings).url : undefined
+    const url = row.url ?? chart?.url ?? fallback
     if (!url || !isAllowedDestination(url, this.actions.template())) return
     this.actions.open(url, row.token)
     this.close()
