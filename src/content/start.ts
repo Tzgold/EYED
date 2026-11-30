@@ -8,6 +8,7 @@ import { hitFromClick, hitFromPoint } from './hit'
 import { MenuController } from './menu'
 import { buildMenuModel } from './menu-model'
 import { createOverlay, prefersOverlay, type Overlay } from './overlay'
+import { isTradingTerminal } from './sites'
 import { createSession, invalidateSession, scanRoot, unwrapAll, type ScanSession } from './scanner'
 import { resolveCandidate } from '../token/resolve'
 import { toRecent } from '../shared/storage'
@@ -24,6 +25,9 @@ export interface Runtime {
   openUrl(url: string, newTab: boolean): void
   lookup(query: string): Promise<LookupResult>
   recordRecent(token: RecentToken): void
+  /** When omitted, the page stays active. Tests use that path. The extension build always supplies it. */
+  license?(): Promise<boolean>
+  subscribeLicense?(listener: (allowed: boolean) => void): () => void
 }
 
 interface PageController {
@@ -34,7 +38,11 @@ let active: PageController | null = null
 
 export async function startPage(runtime: Runtime): Promise<PageController> {
   active?.stop()
+  if (runtime.license && !(await runtime.license())) return holdUntilLicensed(runtime)
   const settings = await runtime.getSettings()
+  if (isTradingTerminal(document.location?.hostname ?? '', settings.customDestinationTemplate)) {
+    return { stop() {} }
+  }
   const session = createSession(settings)
   const menu = new MenuController({
     open(url, token) {
@@ -187,6 +195,7 @@ export async function startPage(runtime: Runtime): Promise<PageController> {
     paint(document.body)
   })
 
+  let unsubLicense: () => void = () => undefined
   const controller: PageController = {
     stop() {
       if (stopped) return
@@ -195,12 +204,40 @@ export async function startPage(runtime: Runtime): Promise<PageController> {
       document.removeEventListener('click', onClick, true)
       overlay?.stop()
       unsubscribe()
+      unsubLicense()
       menu.close()
       unwrapAll(document.body)
       setActivateHandler(null)
       if (active === controller) active = null
     },
   }
+  unsubLicense =
+    runtime.subscribeLicense?.((allowed) => {
+      if (allowed || stopped) return
+      controller.stop()
+      void startPage(runtime)
+    }) ?? (() => undefined)
+  active = controller
+  return controller
+}
+
+function holdUntilLicensed(runtime: Runtime): PageController {
+  let stopped = false
+  let unsub: () => void = () => undefined
+  const controller: PageController = {
+    stop() {
+      if (stopped) return
+      stopped = true
+      unsub()
+      if (active === controller) active = null
+    },
+  }
+  unsub =
+    runtime.subscribeLicense?.((allowed) => {
+      if (!allowed || stopped) return
+      controller.stop()
+      void startPage(runtime)
+    }) ?? (() => undefined)
   active = controller
   return controller
 }

@@ -1,7 +1,9 @@
 import { brand } from './brand'
+import { terminalExcludeMatches } from './content/sites'
+import { LICENSE_API_ORIGIN } from './license/config'
 
 export function createManifest() {
-  const icon = (size: number) => `icons/${size}.png`
+  const icon = (size: number) => `icons/eyed-${size}.png`
   return {
     manifest_version: 3,
     name: brand.name,
@@ -15,8 +17,8 @@ export function createManifest() {
     icons: { 16: icon(16), 32: icon(32), 48: icon(48), 128: icon(128) },
     background: { service_worker: 'background.js', type: 'module' },
     options_page: 'settings.html',
-    permissions: ['storage'],
-    host_permissions: ['https://api.dexscreener.com/*'],
+    permissions: ['storage', 'alarms'],
+    host_permissions: ['https://api.dexscreener.com/*', `${LICENSE_API_ORIGIN}/*`],
     commands: {
       'toggle-enabled': {
         suggested_key: { default: 'Alt+Shift+Y', mac: 'Alt+Shift+Y' },
@@ -26,8 +28,15 @@ export function createManifest() {
     content_scripts: [
       {
         matches: ['http://*/*', 'https://*/*'],
+        exclude_matches: terminalExcludeMatches(),
         js: ['content.js'],
         run_at: 'document_idle',
+      },
+    ],
+    web_accessible_resources: [
+      {
+        resources: ['brand/eyed-icon-lime.png'],
+        matches: ['http://*/*', 'https://*/*'],
       },
     ],
   }
