@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isAllowedDestination } from '../src/destinations/allowlist'
-import { applyTemplate } from '../src/destinations/template'
-import { directChart, routeSearch, routeToken } from '../src/destinations/router'
+import { applyTemplate, templateFromPaste } from '../src/destinations/template'
+import { directChart, firstOpenable, marketBySymbol, routeSearch, routeToken } from '../src/destinations/router'
 import { resolveSymbol } from '../src/token/resolve'
 import { DEFAULT_SETTINGS } from '../src/shared/settings'
 import type { NormalizedToken, Settings } from '../src/shared/types'
@@ -80,6 +80,40 @@ describe('destination routing', () => {
     expect(search.url).toContain('coingecko.com/en/search?query=MOON')
   })
 
+  it('opens the trade screen on the terminal the trader picked', () => {
+    const wif = 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm'
+    const pepe = '0x6982508145454ce325ddbe47a25d4ec3d2311933'
+    expect(directChart(token('WIF'), settings({ defaultDestination: 'axiom' }))?.url).toBe(`https://axiom.trade/t/${wif}`)
+    expect(directChart(token('WIF'), settings({ defaultDestination: 'fomo' }))?.url).toBe(`https://fomo.family/tokens/solana/${wif}`)
+    expect(directChart(token('WIF'), settings({ defaultDestination: 'pumpfun' }))?.url).toBe(`https://pump.fun/coin/${wif}`)
+    expect(directChart(token('WIF'), settings({ defaultDestination: 'gmgn' }))?.url).toBe(`https://gmgn.ai/sol/token/${wif}`)
+    expect(directChart(token('PEPE'), settings({ defaultDestination: 'gmgn' }))?.url).toBe(`https://gmgn.ai/eth/token/${pepe}`)
+    expect(directChart(token('WIF'), settings({ defaultDestination: 'padre' }))?.url).toBe(`https://trade.padre.gg/trade/solana/${wif}`)
+
+    const elsewhere = directChart(token('PEPE'), settings({ defaultDestination: 'axiom' }))
+    expect(elsewhere).toBeNull()
+    expect(directChart(token('WIF'), settings({ defaultDestination: 'fomo' }))?.url).toContain('fomo.family/tokens/solana/')
+    const picked = firstOpenable([token('PEPE'), token('WIF')], settings({ defaultDestination: 'fomo' }), null)
+    expect(picked?.symbol).toBe('WIF')
+  })
+
+  it('opens any stock or perp ticker on the selected terminal by its symbol', () => {
+    expect(marketBySymbol('fomo', 'TSLA')?.url).toBe('https://fomo.family/perpetual-futures/tsla')
+    expect(marketBySymbol('fomo', 'NVDA')?.url).toBe('https://fomo.family/perpetual-futures/nvda')
+    expect(marketBySymbol('fomo', 'RKLB')?.url).toBe('https://fomo.family/perpetual-futures/rklb')
+    expect(marketBySymbol('axiom', 'TSLA')).toBeNull()
+    expect(directChart(token('WIF'), settings({ defaultDestination: 'fomo' }))?.url).toContain('/tokens/solana/')
+    expect(directChart(resolveSymbol('TSLA', null).token!, settings())?.url).toContain('NASDAQ%3ATSLA')
+  })
+
+  it('turns a pasted coin link into a reusable terminal template', () => {
+    const pasted = templateFromPaste('https://trade.example.com/solana/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm?ref=me')
+    expect(pasted).toBe('https://trade.example.com/solana/{address}?ref=me')
+    const route = routeToken(token('WIF'), settings({ defaultDestination: 'custom', customDestinationTemplate: pasted }))
+    expect(route.url).toBe('https://trade.example.com/solana/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm?ref=me')
+    expect(isAllowedDestination(route.url, pasted)).toBe(true)
+  })
+
   it('encodes custom templates and rejects unsafe ones', () => {
     const custom = settings({
       defaultDestination: 'custom',
@@ -95,6 +129,11 @@ describe('destination routing', () => {
 
 describe('destination allowlist', () => {
   it('allows known hosts and the saved custom host only', () => {
+    expect(isAllowedDestination('https://axiom.trade/t/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm')).toBe(true)
+    expect(isAllowedDestination('https://fomo.family/tokens/solana/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm')).toBe(true)
+    expect(isAllowedDestination('https://pump.fun/coin/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm')).toBe(true)
+    expect(isAllowedDestination('https://gmgn.ai/sol/token/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm')).toBe(true)
+    expect(isAllowedDestination('https://trade.padre.gg/trade/solana/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm')).toBe(true)
     expect(isAllowedDestination('https://dexscreener.com/search?q=BTC')).toBe(true)
     expect(isAllowedDestination('http://dexscreener.com/search?q=BTC')).toBe(false)
     expect(isAllowedDestination('javascript:alert(1)')).toBe(false)
