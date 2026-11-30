@@ -1,3 +1,4 @@
+import { equityVenue } from '../detection/filters'
 import { catalogBySymbol } from './catalog'
 import { EVM_CHAINS } from '../shared/chains'
 import { chainFitsAddress, shortAddress } from '../shared/address'
@@ -26,6 +27,18 @@ export function resolveSymbol(
   chainHint: ChainId | null,
   customTickers: readonly CustomTicker[] = [],
 ): Resolution {
+  const venue = equityVenue(symbol)
+  if (venue) {
+    const token: NormalizedToken = {
+      symbol,
+      name: symbol,
+      chain: 'generic',
+      tradingViewSymbol: venue,
+      confidence: 'exact',
+      source: 'catalog',
+    }
+    return { status: 'unique', query: symbol, token, matches: [token], needsLookup: false }
+  }
   const custom = customTickers
     .filter((ticker) => ticker.symbol === symbol)
     .map((ticker) => customToToken(ticker))
