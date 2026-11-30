@@ -3,3 +3,6 @@ dist
 .DS_Store
 *.local
 .vite
+site/.next
+site/.env
+site/next-env.d.ts
