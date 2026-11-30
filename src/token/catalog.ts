@@ -49,6 +49,8 @@ const DRAFTS: Draft[] = [
   { symbol: 'INJ', name: 'Injective', chain: 'generic', coingeckoId: 'injective-protocol', bareSafe: true, ...cex('INJ') },
   { symbol: 'TIA', name: 'Celestia', chain: 'generic', coingeckoId: 'celestia', bareSafe: true, ...cex('TIA') },
   { symbol: 'SEI', name: 'Sei', chain: 'sei', coingeckoId: 'sei-network', bareSafe: true, ...cex('SEI') },
+  { symbol: 'HYPE', name: 'Hyperliquid', chain: 'generic', coingeckoId: 'hyperliquid', bareSafe: true },
+  { symbol: 'ZEC', name: 'Zcash', chain: 'generic', coingeckoId: 'zcash', bareSafe: true, ...cex('ZEC') },
   { symbol: 'LINK', name: 'Chainlink', chain: 'ethereum', address: '0x514910771af9ca656af840dff83e8264ecf986ca', coingeckoId: 'chainlink', cmcSlug: 'chainlink', ...cex('LINK') },
   { symbol: 'UNI', name: 'Uniswap', chain: 'ethereum', address: '0x1f9840a85d5af5bf1d1762f925bdaddc4201f984', coingeckoId: 'uniswap', cmcSlug: 'uniswap', ...cex('UNI') },
   { symbol: 'AAVE', name: 'Aave', chain: 'ethereum', address: '0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9', coingeckoId: 'aave', cmcSlug: 'aave', ...cex('AAVE') },

@@ -59,6 +59,9 @@ describe('ticker detection', () => {
 
   it('marks bare tickers only with enough confidence', () => {
     expect(symbols('BTC rallied', { detectBareTickers: true })).toEqual(['BTC'])
+    expect(symbols('HYPE held and ZEC bounced', { detectBareTickers: true })).toEqual(['HYPE', 'ZEC'])
+    expect(symbols('$NVDA and $HYPE')).toEqual(['NVDA', 'HYPE'])
+    expect(symbols('NVDA and ANT', { detectBareTickers: true })).toEqual([])
     expect(symbols('LINK', { detectBareTickers: true })).toEqual([])
     expect(symbols('The LINK token is listed on a crypto exchange', { detectBareTickers: true })).toEqual(['LINK'])
     expect(symbols('BTC rallied', { detectBareTickers: false })).toEqual([])
