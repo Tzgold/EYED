@@ -1,6 +1,20 @@
+import { isEvmAddress, isSolanaAddress } from '../shared/address'
 import type { NormalizedToken } from '../shared/types'
 
 const PLACEHOLDER = /\{(symbol|address|chain|name|query|coingeckoId)\}/g
+const ADDRESS = /0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44}/g
+
+/** Turn a pasted coin link into a template by swapping its contract for {address}. */
+export function templateFromPaste(input: string): string {
+  const trimmed = input.trim()
+  const hasPlaceholder = PLACEHOLDER.test(trimmed)
+  PLACEHOLDER.lastIndex = 0
+  if (!trimmed.startsWith('https://') || hasPlaceholder) return trimmed
+  const hits = [...trimmed.matchAll(ADDRESS)].filter((hit) => isEvmAddress(hit[0]) || isSolanaAddress(hit[0]))
+  const last = hits.at(-1)
+  if (!last || last.index === undefined) return trimmed
+  return `${trimmed.slice(0, last.index)}{address}${trimmed.slice(last.index + last[0].length)}`
+}
 
 export function applyTemplate(template: string, token: NormalizedToken): string | null {
   const trimmed = template.trim()

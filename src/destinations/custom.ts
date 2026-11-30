@@ -3,8 +3,8 @@ import type { DestinationAdapter } from './types'
 
 export const custom: DestinationAdapter = {
   id: 'custom',
-  label: 'Custom',
-  blurb: 'Your https template. Values are URL-encoded.',
+  label: 'Your terminal',
+  blurb: 'A coin link you paste from the site you trade. The contract you click replaces the one in that link.',
   build(token, settings) {
     const url = applyTemplate(settings.customDestinationTemplate, token)
     return url ? { url, mode: 'exact' } : null
