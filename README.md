@@ -76,11 +76,3 @@ Page text is read locally. EYED does not upload the page or the URL. The only ne
 - Logos from DexScreener load only inside the chooser, and only from that CDN. A site content-security policy can block them. The letter mark remains.
 - `file://` pages are not injected.
 
-## Roadmap
-
-- A larger token book, still local, with a way to refresh it without sending page contents.
-- More chain adapters and explorers.
-- Pair-aware TradingView links only when a pool or market is known.
-- Optional hover card. Price would be a separate, explicit network setting.
-- Firefox build.
-- Sync for hidden symbols, still without an account if the browser already syncs extension storage.
