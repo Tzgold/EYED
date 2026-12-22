@@ -9,23 +9,18 @@ type Purchase =
 
 export function SuccessPanel({ storeUrl, supportEmail }: { storeUrl: string; supportEmail: string }) {
   const params = useSearchParams()
-  const checkoutId = params.get('checkout_id') ?? ''
-  const [purchase, setPurchase] = useState<Purchase>({ state: checkoutId ? 'confirmed' : 'missing' })
+  const licenseKey = (params.get('key') ?? params.get('license_key') ?? '').trim()
+  const [purchase, setPurchase] = useState<Purchase>({ state: licenseKey ? 'confirmed' : 'missing' })
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    if (!checkoutId) return
+    if (!licenseKey) return
     let stopped = false
-    let attempts = 0
     const pull = async () => {
-      attempts += 1
       try {
-        const response = await fetch(`/api/purchase?checkout_id=${encodeURIComponent(checkoutId)}`)
+        const response = await fetch(`/api/purchase?key=${encodeURIComponent(licenseKey)}`)
         const body = (await response.json()) as Purchase
         if (!stopped) setPurchase(body.state ? body : { state: 'unavailable' })
-        if (!stopped && (body.state === 'confirmed' || (body.state === 'succeeded' && !body.licenseKey)) && attempts < 8) {
-          window.setTimeout(() => void pull(), 2000)
-        }
       } catch {
         if (!stopped) setPurchase({ state: 'unavailable' })
       }
@@ -34,7 +29,7 @@ export function SuccessPanel({ storeUrl, supportEmail }: { storeUrl: string; sup
     return () => {
       stopped = true
     }
-  }, [checkoutId])
+  }, [licenseKey])
 
   const copy = async (key: string) => {
     try {
@@ -56,11 +51,11 @@ export function SuccessPanel({ storeUrl, supportEmail }: { storeUrl: string; sup
         <p className="success-lede">
           {paid
             ? "You're one step away from getting started."
-            : purchase.state === 'open' || purchase.state === 'confirmed'
-              ? 'Waiting for Polar to confirm the payment.'
+            : purchase.state === 'confirmed'
+              ? 'Checking the license key from Gumroad.'
               : purchase.state === 'unavailable'
                 ? 'The payment could not be confirmed just now. Refresh this page in a moment.'
-                : `A license key appears here only after Polar confirms the checkout.${supportEmail ? ` Write to ${supportEmail} from the address you paid with if you need the receipt.` : ''}`}
+                : `A license key appears here only after Gumroad confirms the purchase.${supportEmail ? ` Write to ${supportEmail} from the address you paid with if you need the receipt.` : ''}`}
         </p>
         {paid ? (
           <>
@@ -109,7 +104,7 @@ export function SuccessPanel({ storeUrl, supportEmail }: { storeUrl: string; sup
                 </button>
               )}
             </div>
-            {!key ? <p className="note">Payment is confirmed. The key is still on its way. Refresh, or take it from the Polar receipt.</p> : null}
+            {!key ? <p className="note">The key could not be confirmed. Copy it from the Gumroad receipt, or refresh this page.</p> : null}
             <p className="done-help">
               Need help? <a href="/#faq">Visit our FAQ →</a>
             </p>
