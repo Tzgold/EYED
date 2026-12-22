@@ -17,7 +17,7 @@ describe('license access', () => {
     expect(licenseAllows(null, record.validatedAt)).toBe(false)
   })
 
-  it('asks Polar again after a few days without checking on every ticker', () => {
+  it('asks the license server again after a few days without checking on every ticker', () => {
     expect(licenseNeedsCheck(record, record.validatedAt + REVALIDATE_MS - 1)).toBe(false)
     expect(licenseNeedsCheck(record, record.validatedAt + REVALIDATE_MS)).toBe(true)
   })
