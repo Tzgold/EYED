@@ -4,9 +4,11 @@ import { FaqList } from '../components/FaqList'
 import { LogoEye, Mark } from '../components/Mark'
 import { Reveal } from '../components/Reveal'
 import { HeroStage, HowPeek, Orbit, PlatformRow } from '../components/visuals'
+import { gumroadCheckoutUrl } from '../lib/config'
 import { policy } from '../lib/policy'
 
 export default function HomePage() {
+  const checkoutUrl = gumroadCheckoutUrl() ?? ''
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
@@ -31,7 +33,7 @@ export default function HomePage() {
             </h1>
             <p className="lede">EYED helps you open cryptocurrency tickers directly on your preferred platform while browsing the web.</p>
             <div className="actions">
-              <BuyButton />
+              <BuyButton href={checkoutUrl} />
               <a className="quiet" href="#how">
                 <span className="play" aria-hidden="true">
                   <svg width="10" height="10" viewBox="0 0 10 10">
@@ -160,7 +162,7 @@ export default function HomePage() {
                 </ul>
               </div>
             </div>
-            <BuyButton className="pill wide" label="Get Lifetime Access — $4" />
+            <BuyButton className="pill wide" href={checkoutUrl} label="Get Lifetime Access — $4" />
           </div>
           <p className="fine">ONE PAYMENT • NO SUBSCRIPTION</p>
         </Reveal>

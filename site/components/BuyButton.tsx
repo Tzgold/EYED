@@ -2,9 +2,28 @@
 
 import { useState } from 'react'
 
-export function BuyButton({ label = 'Get EYED — $4', className = '' }: { label?: string; className?: string }) {
+export function BuyButton({
+  label = 'Get EYED — $4',
+  className = '',
+  href = '',
+}: {
+  label?: string
+  className?: string
+  href?: string
+}) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const classes = className ? `lime ${className}` : 'lime'
+
+  if (href) {
+    return (
+      <span className="buy-slot">
+        <a className={classes} href={href}>
+          {label}
+        </a>
+      </span>
+    )
+  }
 
   const buy = async () => {
     if (pending) return
@@ -16,7 +35,7 @@ export function BuyButton({ label = 'Get EYED — $4', className = '' }: { label
       if (!response.ok || typeof body?.url !== 'string') {
         setError(
           body?.error === 'checkout_not_configured'
-            ? 'Checkout is not configured yet. Add the Polar keys before taking payment.'
+            ? 'Checkout is not configured yet. Add the Gumroad product link before taking payment.'
             : 'Checkout could not be opened. Try again.',
         )
         setPending(false)
@@ -31,7 +50,7 @@ export function BuyButton({ label = 'Get EYED — $4', className = '' }: { label
 
   return (
     <span className="buy-slot">
-      <button type="button" className={className ? `lime ${className}` : 'lime'} onClick={() => void buy()} disabled={pending}>
+      <button type="button" className={classes} onClick={() => void buy()} disabled={pending}>
         {pending ? 'Opening checkout' : label}
       </button>
       {error ? <span className="form-error">{error}</span> : null}

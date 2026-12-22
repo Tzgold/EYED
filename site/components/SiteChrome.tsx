@@ -13,7 +13,7 @@ const links = [
   ['FAQ', '/#faq'],
 ] as const
 
-export function Header() {
+export function Header({ checkoutUrl = '' }: { checkoutUrl?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <header className="nav">
@@ -30,7 +30,7 @@ export function Header() {
           ))}
         </nav>
         <div className="nav-end">
-          <BuyButton />
+          <BuyButton href={checkoutUrl} />
           <button type="button" className="menu" aria-expanded={open} aria-label="Menu" onClick={() => setOpen((value) => !value)}>
             <MenuMark />
           </button>

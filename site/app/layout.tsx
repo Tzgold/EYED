@@ -2,11 +2,12 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { Inter } from 'next/font/google'
 import { Footer, Header } from '../components/SiteChrome'
-import { publicSite } from '../lib/config'
+import { gumroadCheckoutUrl, publicSite } from '../lib/config'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], display: 'swap' })
 const { siteUrl, supportEmail, storeUrl } = publicSite()
+const checkoutUrl = gumroadCheckoutUrl() ?? ''
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl || 'http://127.0.0.1:3000'),
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className={inter.className}>
-        <Header />
+        <Header checkoutUrl={checkoutUrl} />
         {children}
         <Footer support={supportEmail} store={storeUrl} />
       </body>
