@@ -37,3 +37,22 @@ export function publicSite() {
     supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || '',
   }
 }
+
+export function gumroadProductId(): string | null {
+  const productId = process.env.GUMROAD_PRODUCT_ID?.trim()
+  return productId || null
+}
+
+export function gumroadCheckoutUrl(): string | null {
+  const raw = process.env.GUMROAD_CHECKOUT_URL?.trim()
+  if (!raw) return null
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== 'https:') return null
+    if (url.hostname !== 'gumroad.com' && !url.hostname.endsWith('.gumroad.com')) return null
+    url.searchParams.set('wanted', 'true')
+    return url.toString()
+  } catch {
+    return null
+  }
+}
