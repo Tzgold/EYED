@@ -33,7 +33,7 @@ export const axiom: DestinationAdapter = {
 export const fomo: DestinationAdapter = {
   id: 'fomo',
   label: 'FOMO',
-  blurb: 'Solana and BNB coins open the token page. Any other ticker opens the perp market.',
+  blurb: 'Solana and BNB coins open the token page. Listed perps open the FOMO chart.',
   build(token): BuiltUrl | null {
     const found = mint(token, FOMO_SLUG)
     if (!found) return null

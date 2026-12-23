@@ -1,6 +1,6 @@
 import { equityVenue } from '../detection/filters'
-import { DEXSCREENER_SLUG } from '../shared/chains'
 import type { ChainId, DestinationId, NormalizedToken, RouteResult, Settings } from '../shared/types'
+import { fomoPerpSlug } from './fomo-markets'
 import { getAdapter } from './registry'
 import { applyTemplate } from './template'
 
@@ -18,6 +18,7 @@ export function usualTradingVenue(token: NormalizedToken): DestinationId {
   if (token.chain === 'solana' && token.address) return 'birdeye'
   if (token.address || token.dexscreenerUrl) return 'dexscreener'
   if (token.tradingViewSymbol) return 'tradingview'
+  if (token.coingeckoId) return 'coingecko'
   return 'dexscreener'
 }
 
@@ -42,8 +43,10 @@ export function marketBySymbol(id: DestinationId, symbol: string, settings?: Set
   const clean = symbol.toUpperCase().replace(/[^A-Z0-9]/g, '')
   if (clean.length < 2 || clean.length > 15) return null
   if (id === 'fomo') {
+    const slug = fomoPerpSlug(clean)
+    if (!slug) return null
     return {
-      url: `https://fomo.family/perpetual-futures/${clean.toLowerCase()}`,
+      url: `https://fomo.family/perps/${slug}`,
       mode: 'exact',
       destinationId: 'fomo',
     }
@@ -81,20 +84,30 @@ export function directChart(token: NormalizedToken, settings: Settings): RouteRe
   const preferred = destinationFor(token, settings)
   const chosen = exactBuild(preferred, token, settings)
   if (chosen) return chosen
-  if (TERMINALS.has(preferred)) return null
-  if (token.dexscreenerUrl) {
-    return { url: token.dexscreenerUrl, mode: 'exact', destinationId: 'dexscreener' }
-  }
-  const slug = DEXSCREENER_SLUG[token.chain]
-  if (slug && token.address) {
-    return {
-      url: `https://dexscreener.com/${slug}/${token.address}`,
-      mode: 'exact',
-      destinationId: 'dexscreener',
-    }
-  }
-  if (preferred !== 'tradingview') return exactBuild('tradingview', token, settings)
   return null
+}
+
+/** Chart on the destination the trader chose. FOMO perps count when the token page cannot open. */
+export function chosenChart(token: NormalizedToken, settings: Settings): RouteResult | null {
+  const chart = directChart(token, settings)
+  if (chart) return chart
+  if (destinationFor(token, settings) === 'fomo') return marketBySymbol('fomo', token.symbol, settings)
+  return null
+}
+
+/** Real listed identity when the chosen venue cannot open this asset. Never a ticker search. */
+export function listedChart(token: NormalizedToken, settings: Settings): RouteResult | null {
+  if (token.address) {
+    const dex = exactBuild('dexscreener', token, settings)
+    if (dex) return dex
+  }
+  const tradingView = exactBuild('tradingview', token, settings)
+  if (tradingView) return tradingView
+  const gecko = exactBuild('coingecko', token, settings)
+  if (gecko) return gecko
+  const binanceChart = exactBuild('binance', token, settings)
+  if (binanceChart) return binanceChart
+  return exactBuild('coinbase', token, settings)
 }
 
 /** Prefer a pool the chosen terminal can actually open. Never substitutes another site. */
@@ -103,7 +116,7 @@ export function firstOpenable(
   settings: Settings,
   chainHint: ChainId | null,
 ): NormalizedToken | null {
-  const openable = tokens.filter((token) => directChart(token, settings))
+  const openable = tokens.filter((token) => chosenChart(token, settings))
   if (chainHint) {
     const hinted = openable.find((token) => token.chain === chainHint)
     if (hinted) return hinted
