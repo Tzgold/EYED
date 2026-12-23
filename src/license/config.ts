@@ -4,7 +4,7 @@
  *
  * Change this to the production https origin and rebuild before publishing.
  */
-export const LICENSE_API_ORIGIN = 'http://127.0.0.1:3000'
+export const LICENSE_API_ORIGIN = 'https://eyed.pripple.app'
 
 /** Re-check a key with the license server this often. Ticker detection never waits on this. */
 export const REVALIDATE_MS = 3 * 24 * 60 * 60 * 1000

@@ -7,7 +7,7 @@ const COPY: Record<LicenseError, string> = {
   malformed: 'Enter the license key from your receipt.',
   invalid: 'That key was not recognized.',
   revoked: 'This license is no longer active.',
-  limit: 'This key is already in use on the maximum number of browsers. Free an old one from your Polar receipt, or contact support.',
+  limit: 'This key is already in use on the maximum number of browsers. Contact support if you need a slot freed.',
   unavailable: 'The license server could not be reached. Try again in a moment.',
 }
 
