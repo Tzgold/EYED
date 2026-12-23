@@ -18,7 +18,7 @@ export function findCandidates(text: string, index: DetectIndex, context = text)
   if (!text || text.length > 50_000) return []
   const DOLLAR = /(^|[^A-Za-z0-9])\$([A-Za-z][A-Za-z0-9]{1,14})(?![A-Za-z0-9])/g
   const HASH = /(^|[^A-Za-z0-9])#([A-Za-z][A-Za-z0-9]{1,14})(?![A-Za-z0-9])/g
-  const BARE = /(^|[^A-Za-z0-9])([A-Z][A-Z0-9]{1,9})(?![A-Za-z0-9])/g
+  const BARE = /(^|[^A-Za-z0-9_])([A-Za-z][A-Za-z0-9]{1,9})(?![A-Za-z0-9_])/g
   const EVM = /(^|[^A-Za-z0-9])(0x[a-fA-F0-9]{40})(?![A-Za-z0-9])/g
   const SOL = /(^|[^A-Za-z0-9])([1-9A-HJ-NP-Za-km-z]{43,44})(?![A-Za-z0-9])/g
   const found: Candidate[] = []
@@ -165,6 +165,10 @@ function acceptTicker(raw: string, index: DetectIndex, kind: 'dollar' | 'hash' |
   if (isBlockedSymbol(symbol) || isHashtagNoise(symbol)) return null
   if (kind === 'bare') {
     if (!isKnownSymbol(symbol)) return null
+    if (raw !== raw.toUpperCase()) {
+      if (symbol.length < 3 || !isBareSafe(symbol)) return null
+      return symbol
+    }
     if (!isBareSafe(symbol) && !hasCryptoContext(context)) return null
     return symbol
   }

@@ -57,6 +57,12 @@ describe('ticker detection', () => {
     expect(symbols('Bitcoin Cash split from Bitcoin')).toEqual(['BCH', 'BTC'])
   })
 
+  it('marks a known ticker written in lowercase', () => {
+    expect(symbols('zec bounced after btc', { detectBareTickers: true })).toEqual(['ZEC', 'BTC'])
+    expect(symbols('the link is fine', { detectBareTickers: true })).toEqual([])
+    expect(symbols('zcash held while hyperliquid ran')).toEqual(['ZEC', 'HYPE'])
+  })
+
   it('marks bare tickers only with enough confidence', () => {
     expect(symbols('BTC rallied', { detectBareTickers: true })).toEqual(['BTC'])
     expect(symbols('HYPE held and ZEC bounced', { detectBareTickers: true })).toEqual(['HYPE', 'ZEC'])
@@ -77,6 +83,7 @@ describe('ticker detection', () => {
     expect(symbols(coins)).toEqual(['DCI', 'DACITYCOIN'])
     expect(symbols('what about #JASON and #Lucia ???')).toEqual(['JASON', 'LUCIA'])
     expect(symbols('rasmr @rasmr_eth')).toEqual([])
+    expect(symbols('follow rasmr_zec and ping @desk_btc', { detectBareTickers: true })).toEqual([])
     expect(symbols('#SOL')).toEqual(['SOL'])
   })
 })
