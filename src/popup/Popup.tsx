@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { feedbackHref } from '../brand'
 import { isAllowedDestination } from '../destinations/allowlist'
 import { listDestinations } from '../destinations/registry'
-import { directChart, routeToken } from '../destinations/router'
+import { chosenChart, routeToken } from '../destinations/router'
 import { templateFromPaste } from '../destinations/template'
 import { CHAIN_LABELS } from '../shared/chains'
 import { recentToToken } from '../shared/storage'
@@ -137,7 +137,7 @@ function PopupBody({
               className="recent-item"
               onClick={() => {
                 const token = recentToToken(item)
-                const route = directChart(token, settings) ?? (settings.useUsualVenue ? routeToken(token, settings) : null)
+                const route = chosenChart(token, settings) ?? (settings.useUsualVenue ? routeToken(token, settings) : null)
                 if (route && isAllowedDestination(route.url, settings.customDestinationTemplate)) openDestination(route.url)
               }}
             >

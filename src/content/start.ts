@@ -1,12 +1,12 @@
 import { brand } from '../brand'
 import { isAllowedDestination } from '../destinations/allowlist'
 import { equityVenue } from '../detection/filters'
-import { destinationFor, directChart, firstOpenable, isTerminal, marketBySymbol, stockChart } from '../destinations/router'
+import { chosenChart, destinationFor, firstOpenable, isTerminal, marketBySymbol, stockChart } from '../destinations/router'
 import { createDetectIndex, findCandidates } from '../detection/ticker'
 import { canUseCustomElements, setActivateHandler } from './elements'
 import { hitFromClick, hitFromPoint } from './hit'
 import { MenuController } from './menu'
-import { buildMenuModel } from './menu-model'
+import { buildElsewhereModel, buildMenuModel } from './menu-model'
 import { createOverlay, prefersOverlay, type Overlay } from './overlay'
 import { isTradingTerminal } from './sites'
 import { createSession, invalidateSession, scanRoot, unwrapAll, type ScanSession } from './scanner'
@@ -58,11 +58,15 @@ export async function startPage(runtime: Runtime): Promise<PageController> {
       }
     },
     template: () => session.settings.customDestinationTemplate,
+    unavailable(token) {
+      if (menuAnchor) askElsewhere(menuAnchor, token)
+    },
   })
   let stopped = false
+  let menuAnchor: HTMLElement | null = null
 
   const publish = (token: NormalizedToken) => {
-    const chart = directChart(token, session.settings)
+    const chart = chosenChart(token, session.settings)
     if (!chart || !isAllowedDestination(chart.url, session.settings.customDestinationTemplate)) return false
     runtime.openUrl(chart.url, session.settings.openInNewTab)
     runtime.recordRecent(toRecent(token))
@@ -71,6 +75,7 @@ export async function startPage(runtime: Runtime): Promise<PageController> {
   }
 
   const openCandidate = (anchor: HTMLElement, candidate: Candidate) => {
+    menuAnchor = anchor
     const resolution = resolveCandidate(candidate, session.settings.customTickers)
     if (session.settings.quickMenu) {
       void presentMenu(anchor, resolution, session, runtime, menu)
@@ -89,7 +94,15 @@ export async function startPage(runtime: Runtime): Promise<PageController> {
     if (resolution.status === 'unique' && resolution.token && publish(resolution.token)) return
     if (isTerminal(chosen)) {
       if (equityVenue(candidate.symbol) && openMarket(chosen, candidate.symbol)) return
+      if (resolution.status === 'unique' && resolution.token) {
+        if (!openMarket(chosen, resolution.token.symbol)) askElsewhere(anchor, resolution.token)
+        return
+      }
       void openFromLookup(anchor, resolution, candidate.chainHint, chosen)
+      return
+    }
+    if (resolution.status === 'unique' && resolution.token) {
+      askElsewhere(anchor, resolution.token)
       return
     }
     if (equityVenue(candidate.symbol)) {
@@ -108,6 +121,11 @@ export async function startPage(runtime: Runtime): Promise<PageController> {
     void openFromLookup(anchor, resolution, candidate.chainHint, chosen)
   }
 
+  const askElsewhere = (anchor: HTMLElement, token: NormalizedToken) => {
+    menuAnchor = anchor
+    menu.show(anchor, buildElsewhereModel(token, session.settings), session.settings)
+  }
+
   const openMarket = (id: Parameters<typeof marketBySymbol>[0], symbol: string): boolean => {
     const market = marketBySymbol(id, symbol, session.settings)
     if (!market || !isAllowedDestination(market.url, session.settings.customDestinationTemplate)) return false
@@ -123,8 +141,26 @@ export async function startPage(runtime: Runtime): Promise<PageController> {
     chosen: Parameters<typeof marketBySymbol>[0],
   ) => {
     const result = await runtime.lookup(resolution.query)
-    const picked = firstOpenable(result.tokens, session.settings, chainHint)
+    const catalogHit = resolution.matches.find((token) => token.source === 'catalog' || token.source === 'custom')
+    const lookedUp = catalogHit
+      ? result.tokens.filter((token) => sameListedAsset(token, catalogHit))
+      : result.tokens
+    if (lookedUp.length > 1) {
+      void presentMenu(
+        anchor,
+        { ...resolution, status: 'ambiguous', matches: lookedUp, needsLookup: false },
+        session,
+        runtime,
+        menu,
+      )
+      return
+    }
+    const picked = firstOpenable(lookedUp, session.settings, chainHint)
     if (picked && publish(picked)) return
+    if (catalogHit) {
+      askElsewhere(anchor, catalogHit)
+      return
+    }
     if (isTerminal(chosen) && openMarket(chosen, resolution.query)) return
     if (result.tokens.length > 1) {
       void presentMenu(
@@ -219,6 +255,15 @@ export async function startPage(runtime: Runtime): Promise<PageController> {
     }) ?? (() => undefined)
   active = controller
   return controller
+}
+
+function sameListedAsset(token: NormalizedToken, listed: NormalizedToken): boolean {
+  if (!listed.address || !token.address) return false
+  if (listed.chain !== token.chain) return false
+  if (listed.address.startsWith('0x') || token.address.startsWith('0x')) {
+    return listed.address.toLowerCase() === token.address.toLowerCase()
+  }
+  return listed.address === token.address
 }
 
 function holdUntilLicensed(runtime: Runtime): PageController {

@@ -1,10 +1,11 @@
 import { getAdapter } from '../destinations/registry'
 import { explorerLabel, explorerUrl } from '../destinations/explorer'
-import { directChart, routeToken } from '../destinations/router'
+import { chosenChart, destinationFor, listedChart, marketBySymbol, routeToken } from '../destinations/router'
 import { CHAIN_LABELS } from '../shared/chains'
 import { shortAddress } from '../shared/address'
-import { mergeMatches } from '../token/resolve'
-import type { NormalizedToken, Resolution, Settings } from '../shared/types'
+import { catalogBySymbol } from '../token/catalog'
+import { mergeMatches, recordToToken } from '../token/resolve'
+import type { DestinationId, NormalizedToken, Resolution, Settings } from '../shared/types'
 
 export interface MenuRow {
   id: string
@@ -36,7 +37,7 @@ export function buildMenuModel(args: {
 
   if (args.resolution.status === 'unique' && args.resolution.token && args.settings.quickMenu) {
     const token = args.resolution.token
-    const route = directChart(token, args.settings) ?? routeToken(token, args.settings)
+    const route = chosenChart(token, args.settings) ?? routeToken(token, args.settings)
     const label = getAdapter(route.destinationId).label
     rows.push({
       id: 'open',
@@ -100,6 +101,72 @@ export function buildMenuModel(args: {
     status,
     rows,
   }
+}
+
+export function buildElsewhereModel(token: NormalizedToken, settings: Settings): MenuModel {
+  const chosen = destinationFor(token, settings)
+  const chosenLabel = getAdapter(chosen).label
+  const rows: MenuRow[] = []
+  const seen = new Set<string>()
+
+  const add = (row: MenuRow) => {
+    if (!row.url || seen.has(row.url)) return
+    seen.add(row.url)
+    rows.push(row)
+  }
+
+  for (const record of catalogBySymbol(token.symbol)) {
+    const match = recordToToken(record, 'catalog')
+    if (match.chain === token.chain && match.address === token.address) continue
+    const chart = chartOnChosen(match, settings)
+    if (!chart) continue
+    add({
+      id: `chain-${match.chain}-${match.address ?? 'native'}`,
+      label: `Open ${CHAIN_LABELS[match.chain]} on ${chosenLabel}`,
+      detail: tokenLine(match),
+      token: match,
+      url: chart.url,
+      monogram: monogram(match.symbol),
+    })
+  }
+
+  const fomo = chosen === 'fomo' ? null : marketBySymbol('fomo', token.symbol, settings)
+  if (fomo) {
+    add({
+      id: 'fomo',
+      label: 'Open the chart on FOMO',
+      detail: token.symbol,
+      token,
+      url: fomo.url,
+      monogram: monogram(token.symbol),
+    })
+  }
+
+  const listed = listedChart(token, settings)
+  if (listed && listed.destinationId !== chosen) {
+    add({
+      id: 'listed',
+      label: `Open on ${getAdapter(listed.destinationId).label}`,
+      detail: tokenLine(token),
+      token,
+      url: listed.url,
+      primary: rows.length === 0,
+      monogram: monogram(token.symbol),
+    })
+  }
+
+  if (rows[0]) rows[0].primary = true
+
+  return {
+    title: token.name,
+    subtitle: `${token.symbol} is not listed on ${chosenLabel}`,
+    status: 'Open it somewhere else?',
+    rows,
+  }
+}
+
+export function chartOnChosen(token: NormalizedToken, settings: Settings): { url: string; destinationId: DestinationId } | null {
+  return chosenChart(token, settings)
 }
 
 function tokenLine(token: NormalizedToken): string {

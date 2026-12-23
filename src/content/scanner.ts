@@ -1,6 +1,6 @@
 import { brand } from '../brand'
 import { getAdapter } from '../destinations/registry'
-import { routeToken } from '../destinations/router'
+import { chartOnChosen } from './menu-model'
 import { createDetectIndex } from '../detection/ticker'
 import { resolveCandidate } from '../token/resolve'
 import type { Candidate, Settings } from '../shared/types'
@@ -135,11 +135,10 @@ function localContext(node: Text): string {
 function labelFor(candidate: Candidate, settings: Settings): string {
   const resolution = resolveCandidate(candidate, settings.customTickers)
   if (resolution.status === 'unique' && resolution.token && !settings.quickMenu) {
-    const route = routeToken(resolution.token, settings)
+    const route = chartOnChosen(resolution.token, settings)
+    if (!route) return `Choose ${resolution.token.symbol}`
     const name = getAdapter(route.destinationId).label
-    return route.mode === 'exact'
-      ? `Open ${resolution.token.name} on ${name}`
-      : `Search ${resolution.token.symbol} on ${name}`
+    return `Open ${resolution.token.name} on ${name}`
   }
   const noun = candidate.kind === 'address' ? 'this contract' : candidate.symbol
   return `Choose ${noun}`

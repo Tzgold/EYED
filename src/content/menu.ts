@@ -1,14 +1,14 @@
 import { brand, brandLogoUrl } from '../brand'
 import { isAllowedDestination } from '../destinations/allowlist'
-import { directChart, routeToken } from '../destinations/router'
-import type { MenuModel, MenuRow } from './menu-model'
+import { chartOnChosen, type MenuModel, type MenuRow } from './menu-model'
 import { menuCss } from './styles'
-import type { Settings } from '../shared/types'
+import type { NormalizedToken, Settings } from '../shared/types'
 
 export interface MenuActions {
   open(url: string, token?: MenuRow['token']): void
   copy(text: string): Promise<boolean>
   template(): string
+  unavailable?(token: NormalizedToken): void
 }
 
 export class MenuController {
@@ -70,10 +70,13 @@ export class MenuController {
       })
       return
     }
-    const chart = row.token ? directChart(row.token, settings) : null
-    const fallback = row.token && settings.useUsualVenue ? routeToken(row.token, settings).url : undefined
-    const url = row.url ?? chart?.url ?? fallback
-    if (!url || !isAllowedDestination(url, this.actions.template())) return
+    const chart = row.token ? chartOnChosen(row.token, settings) : null
+    const url = row.url ?? chart?.url
+    if (!url) {
+      if (row.token) this.actions.unavailable?.(row.token)
+      return
+    }
+    if (!isAllowedDestination(url, this.actions.template())) return
     this.actions.open(url, row.token)
     this.close()
   }
