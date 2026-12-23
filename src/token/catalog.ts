@@ -122,6 +122,8 @@ export const COIN_NAMES: ReadonlyArray<readonly [string, string]> = [
   ['toncoin', 'TON'],
   ['filecoin', 'FIL'],
   ['arbitrum', 'ARB'],
+  ['hyperliquid', 'HYPE'],
+  ['zcash', 'ZEC'],
 ]
 
 export function catalogBySymbol(symbol: string): TokenRecord[] {
