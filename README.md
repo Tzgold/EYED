@@ -63,24 +63,5 @@ The content script does not include React. Popup and settings do.
 
 Page text is read locally. EYED does not upload the page or the URL. The only network call is the optional DexScreener search after a click on an unresolved ticker or an unlabeled contract. Details are in `store/PRIVACY.md`. The Chrome Web Store blurb is in `store/LISTING.md`.
 
-## Known limitations
 
-- Icons are added in the top document, not in iframes or closed shadow trees.
-- Dollar tickers are the precise path. Plain tickers are conservative and can be turned off.
-- Two-letter symbols are marked only when they are in the token book or on your custom list.
-- The local book is a curated set, not every new memecoin. Unknown `$` tickers open a chooser and can search DexScreener.
-- TradingView, Binance, and Coinbase get a direct market only when that pair is in the book. Other symbols open search.
-- Jupiter only accepts Solana. Other assets fall back to DexScreener search.
-- A page can still hide the icon with aggressive CSS. The mark uses inline `display: inline`.
-- Very large text nodes are skipped, and a page stops receiving new icons after 300 marks until older ones leave the document.
-- Logos from DexScreener load only inside the chooser, and only from that CDN. A site content-security policy can block them. The letter mark remains.
-- `file://` pages are not injected.
 
-## Roadmap
-
-- A larger token book, still local, with a way to refresh it without sending page contents.
-- More chain adapters and explorers.
-- Pair-aware TradingView links only when a pool or market is known.
-- Optional hover card. Price would be a separate, explicit network setting.
-- Firefox build.
-- Sync for hidden symbols, still without an account if the browser already syncs extension storage.
