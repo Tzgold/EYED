@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { isAllowedDestination } from '../src/destinations/allowlist'
 import { applyTemplate, templateFromPaste } from '../src/destinations/template'
-import { directChart, firstOpenable, marketBySymbol, routeSearch, routeToken } from '../src/destinations/router'
-import { resolveSymbol } from '../src/token/resolve'
+import { chartOnChosen } from '../src/content/menu-model'
+import { directChart, firstOpenable, marketBySymbol, routeSearch, routeToken, usualTradingVenue } from '../src/destinations/router'
+import { TOKEN_CATALOG } from '../src/token/catalog'
+import { recordToToken, resolveSymbol } from '../src/token/resolve'
+import type { DestinationId } from '../src/shared/types'
 import { DEFAULT_SETTINGS } from '../src/shared/settings'
 import type { NormalizedToken, Settings } from '../src/shared/types'
 
@@ -39,9 +42,7 @@ describe('destination routing', () => {
     expect(wif.url).toBe('https://birdeye.so/token/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm?chain=solana')
 
     const searched = directChart(token('BTC'), settings({ useUsualVenue: false }))
-    expect(searched?.mode).toBe('exact')
-    expect(searched?.url).toContain('tradingview.com/chart')
-    expect(searched?.url).not.toContain('search')
+    expect(searched).toBeNull()
   })
 
   it('uses a known TradingView pair and does not invent one', () => {
@@ -93,17 +94,100 @@ describe('destination routing', () => {
     const elsewhere = directChart(token('PEPE'), settings({ defaultDestination: 'axiom' }))
     expect(elsewhere).toBeNull()
     expect(directChart(token('WIF'), settings({ defaultDestination: 'fomo' }))?.url).toContain('fomo.family/tokens/solana/')
-    const picked = firstOpenable([token('PEPE'), token('WIF')], settings({ defaultDestination: 'fomo' }), null)
+    const picked = firstOpenable([token('PEPE'), token('WIF')], settings({ defaultDestination: 'fomo' }), 'solana')
     expect(picked?.symbol).toBe('WIF')
   })
 
   it('opens any stock or perp ticker on the selected terminal by its symbol', () => {
-    expect(marketBySymbol('fomo', 'TSLA')?.url).toBe('https://fomo.family/perpetual-futures/tsla')
-    expect(marketBySymbol('fomo', 'NVDA')?.url).toBe('https://fomo.family/perpetual-futures/nvda')
-    expect(marketBySymbol('fomo', 'RKLB')?.url).toBe('https://fomo.family/perpetual-futures/rklb')
+    expect(marketBySymbol('fomo', 'TSLA')?.url).toBe('https://fomo.family/perps/tsla')
+    expect(marketBySymbol('fomo', 'NVDA')?.url).toBe('https://fomo.family/perps/nvda')
+    expect(marketBySymbol('fomo', 'RKLB')?.url).toBe('https://fomo.family/perps/rklb')
+    expect(marketBySymbol('fomo', 'ZEC')?.url).toBe('https://fomo.family/perps/zec')
+    expect(marketBySymbol('fomo', 'BTC')?.url).toBe('https://fomo.family/perps/btc')
+    expect(marketBySymbol('fomo', 'PEPE')?.url).toBe('https://fomo.family/perps/kpepe')
+    expect(marketBySymbol('fomo', 'USDC')).toBeNull()
     expect(marketBySymbol('axiom', 'TSLA')).toBeNull()
     expect(directChart(token('WIF'), settings({ defaultDestination: 'fomo' }))?.url).toContain('/tokens/solana/')
     expect(directChart(resolveSymbol('TSLA', null).token!, settings())?.url).toContain('NASDAQ%3ATSLA')
+  })
+
+  it('opens every catalog ticker on a real chart for the default venue and for FOMO', () => {
+    const symbols = [...new Set(TOKEN_CATALOG.map((token) => token.symbol))]
+    for (const symbol of symbols) {
+      const resolved = resolveSymbol(symbol, null)
+      if (resolved.status !== 'unique' || !resolved.token) continue
+      const usual = usualTradingVenue(resolved.token)
+      const usualChart = directChart(resolved.token, settings({ useUsualVenue: true }))
+      expect(usualChart, `${symbol} usual venue ${usual}`).not.toBeNull()
+      expect(usualChart?.url).not.toContain('search')
+      expect(usualChart?.url).not.toContain('perpetual-futures')
+
+      const fomoChart = chartOnChosen(resolved.token, settings({ defaultDestination: 'fomo' }))
+      if (!fomoChart) continue
+      expect(fomoChart.url.startsWith('https://fomo.family/')).toBe(true)
+      expect(fomoChart.url).not.toContain('perpetual-futures')
+      expect(fomoChart.url).not.toContain('search')
+    }
+
+    expect(chartOnChosen(token('PEPE'), settings({ defaultDestination: 'fomo' }))?.url).toBe('https://fomo.family/perps/kpepe')
+    expect(chartOnChosen(token('HYPE'), settings({ useUsualVenue: true }))?.url).toBe('https://www.coingecko.com/en/coins/hyperliquid')
+    expect(chartOnChosen(token('WIF'), settings({ defaultDestination: 'fomo' }))?.url).toContain('/tokens/solana/')
+    expect(chartOnChosen(token('TON'), settings({ defaultDestination: 'fomo' }))).toBeNull()
+  })
+
+  it('keeps every catalog record on the chosen destination or asks', () => {
+    const destinations: DestinationId[] = [
+      'axiom', 'fomo', 'pumpfun', 'gmgn', 'padre', 'dexscreener', 'geckoterminal',
+      'tradingview', 'birdeye', 'coingecko', 'coinmarketcap', 'binance', 'coinbase',
+      'jupiter', 'uniswap',
+    ]
+    const hostOf: Record<string, string> = {
+      axiom: 'axiom.trade',
+      fomo: 'fomo.family',
+      pumpfun: 'pump.fun',
+      gmgn: 'gmgn.ai',
+      padre: 'trade.padre.gg',
+      dexscreener: 'dexscreener.com',
+      geckoterminal: 'www.geckoterminal.com',
+      tradingview: 'www.tradingview.com',
+      birdeye: 'birdeye.so',
+      coingecko: 'www.coingecko.com',
+      coinmarketcap: 'coinmarketcap.com',
+      binance: 'www.binance.com',
+      coinbase: 'www.coinbase.com',
+      jupiter: 'jup.ag',
+      uniswap: 'app.uniswap.org',
+    }
+
+    for (const record of TOKEN_CATALOG) {
+      const listed = recordToToken(record, 'catalog')
+      const usual = chartOnChosen(listed, settings({ useUsualVenue: true }))
+      expect(usual, `${record.symbol} ${record.chain} default`).not.toBeNull()
+      expect(usual?.url).not.toContain('search')
+
+      const fomo = chartOnChosen(listed, settings({ defaultDestination: 'fomo' }))
+      if (record.chain === 'solana' || record.chain === 'bnb') {
+        if (record.address) expect(fomo?.url).toContain(`/tokens/${record.chain === 'bnb' ? 'bnb' : 'solana'}/`)
+      } else if (['TON', 'WBTC', 'WETH', 'DAI', 'USDC', 'USDT', 'DEGEN'].includes(record.symbol)) {
+        expect(fomo, `${record.symbol} ${record.chain} on FOMO`).toBeNull()
+      }
+
+      for (const destination of destinations) {
+        const chart = chartOnChosen(listed, settings({ useUsualVenue: false, defaultDestination: destination }))
+        if (!chart) continue
+        expect(chart.destinationId).toBe(destination)
+        expect(new URL(chart.url).hostname).toBe(hostOf[destination])
+        expect(chart.url).not.toContain('/search')
+        expect(chart.url).not.toContain('perpetual-futures')
+      }
+    }
+
+    expect(chartOnChosen(token('SHIB'), settings({ defaultDestination: 'fomo' }))?.url).toBe('https://fomo.family/perps/kshib')
+    expect(chartOnChosen(token('RNDR'), settings({ defaultDestination: 'fomo' }))?.url).toBe('https://fomo.family/perps/render')
+    expect(chartOnChosen(token('LINK'), settings({ defaultDestination: 'fomo' }))?.url).toBe('https://fomo.family/perps/link')
+    expect(chartOnChosen(token('WBTC'), settings({ defaultDestination: 'fomo' }))).toBeNull()
+    expect(chartOnChosen(token('USDC', 'solana'), settings({ defaultDestination: 'fomo' }))?.url).toContain('/tokens/solana/')
+    expect(chartOnChosen(token('USDC', 'ethereum'), settings({ defaultDestination: 'fomo' }))).toBeNull()
   })
 
   it('turns a pasted coin link into a reusable terminal template', () => {

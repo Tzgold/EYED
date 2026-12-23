@@ -45,6 +45,159 @@ describe('live page behavior', () => {
     document.querySelector(brand.menuElement)?.remove()
   })
 
+  it('opens real HYPE instead of a same-ticker DexScreener clone', async () => {
+    document.body.innerHTML = '<p>$HYPE bounced.</p>'
+    const harness = runtime({}, [
+      {
+        symbol: 'HYPE',
+        name: 'Hyperliquid',
+        chain: 'solana',
+        address: 'D9U424Wi8QQJukgppJqJ8FybbgJnvzaS1GzTH2BHWGLT',
+        confidence: 'ambiguous',
+        source: 'api',
+      },
+    ])
+    const page = await startPage(harness.api)
+    stop = () => page.stop()
+    document.querySelector(brand.element)?.shadowRoot?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(harness.opened).toEqual(['https://www.coingecko.com/en/coins/hyperliquid'])
+    expect(harness.opened.join(' ')).not.toContain('D9U424Wi8QQJukgppJqJ8FybbgJnvzaS1GzTH2BHWGLT')
+  })
+
+  it('opens listed ZEC on the FOMO perp market instead of a same-ticker clone', async () => {
+    document.body.innerHTML = '<p>$ZEC bounced.</p>'
+    const harness = runtime(
+      { useUsualVenue: false, defaultDestination: 'fomo' },
+      [
+        {
+          symbol: 'ZEC',
+          name: 'Zcash',
+          chain: 'solana',
+          address: 'F6KkTuEQN8XX9ZwdmZBkB96WvDg8YGrNNzLRXqpLJTd6',
+          confidence: 'ambiguous',
+          source: 'api',
+        },
+      ],
+    )
+    const page = await startPage(harness.api)
+    stop = () => page.stop()
+    document.querySelector(brand.element)?.shadowRoot?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(harness.opened).toEqual(['https://fomo.family/perps/zec'])
+  })
+
+  it('opens PEPE on the FOMO chart when FOMO has no Ethereum token page', async () => {
+    document.body.innerHTML = '<p>$PEPE bounced.</p>'
+    const harness = runtime({ useUsualVenue: false, defaultDestination: 'fomo' })
+    const page = await startPage(harness.api)
+    stop = () => page.stop()
+    document.querySelector(brand.element)?.shadowRoot?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(harness.opened).toEqual(['https://fomo.family/perps/kpepe'])
+  })
+
+  it('opens the real BTC chart on FOMO', async () => {
+    document.body.innerHTML = '<p>$BTC bounced.</p>'
+    const harness = runtime({ useUsualVenue: false, defaultDestination: 'fomo' })
+    const page = await startPage(harness.api)
+    stop = () => page.stop()
+    document.querySelector(brand.element)?.shadowRoot?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(harness.opened).toEqual(['https://fomo.family/perps/btc'])
+  })
+
+  it('opens the real ZEC chart when Axiom cannot show that coin', async () => {
+    document.body.innerHTML = '<p>$ZEC bounced.</p>'
+    const harness = runtime(
+      { useUsualVenue: false, defaultDestination: 'axiom' },
+      [
+        {
+          symbol: 'ZEC',
+          name: 'Zcash',
+          chain: 'solana',
+          address: 'F6KkTuEQN8XX9ZwdmZBkB96WvDg8YGrNNzLRXqpLJTd6',
+          confidence: 'ambiguous',
+          source: 'api',
+        },
+      ],
+    )
+    const page = await startPage(harness.api)
+    stop = () => page.stop()
+    document.querySelector(brand.element)?.shadowRoot?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(harness.opened).toEqual([])
+    expect(harness.opened.join(' ')).not.toContain('F6KkTuEQN8XX9ZwdmZBkB96WvDg8YGrNNzLRXqpLJTd6')
+    expect(document.querySelector(brand.menuElement)?.shadowRoot?.textContent).toContain('Axiom')
+  })
+
+  it('opens the real PEPE contract when Axiom cannot show that coin', async () => {
+    document.body.innerHTML = '<p>$PEPE bounced.</p>'
+    const harness = runtime(
+      { useUsualVenue: false, defaultDestination: 'axiom' },
+      [
+        {
+          symbol: 'PEPE',
+          name: 'Pepe',
+          chain: 'solana',
+          address: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+          confidence: 'ambiguous',
+          source: 'api',
+        },
+      ],
+    )
+    const page = await startPage(harness.api)
+    stop = () => page.stop()
+    document.querySelector(brand.element)?.shadowRoot?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(harness.opened).toEqual([])
+    expect(document.querySelector(brand.menuElement)?.shadowRoot?.textContent).toContain('Axiom')
+  })
+
+  it('asks before leaving FOMO when the chosen chain is not listed there', async () => {
+    document.body.innerHTML = '<p>Which $USDC?</p>'
+    const harness = runtime({ useUsualVenue: false, defaultDestination: 'fomo' })
+    const page = await startPage(harness.api)
+    stop = () => page.stop()
+    document.querySelector(brand.element)?.shadowRoot?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    const menu = document.querySelector(brand.menuElement)?.shadowRoot
+    const ethereum = [...(menu?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.includes('Ethereum'))
+    ethereum?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(harness.opened.join(' ')).not.toContain('dexscreener.com')
+    expect(harness.opened.join(' ')).not.toContain('birdeye.so')
+    expect(document.querySelector(brand.menuElement)?.shadowRoot?.textContent).toContain('FOMO')
+  })
+
+  it('asks which chart to open when lookup finds several tokens for one ticker', async () => {
+    document.body.innerHTML = '<p>$MOON just listed.</p>'
+    const harness = runtime({}, [
+      {
+        symbol: 'MOON',
+        name: 'Moon Clone',
+        chain: 'solana',
+        address: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+        confidence: 'ambiguous',
+        source: 'api',
+      },
+      {
+        symbol: 'MOON',
+        name: 'Real Moon',
+        chain: 'solana',
+        address: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',
+        confidence: 'ambiguous',
+        source: 'api',
+      },
+    ])
+    const page = await startPage(harness.api)
+    stop = () => page.stop()
+    document.querySelector(brand.element)?.shadowRoot?.querySelector('button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(harness.opened).toEqual([])
+    expect(document.querySelector(brand.menuElement)?.shadowRoot?.textContent).toContain('Moon Clone')
+    expect(document.querySelector(brand.menuElement)?.shadowRoot?.textContent).toContain('Real Moon')
+  })
+
   it('opens a confident token from the eye and asks when the ticker is shared', async () => {
     document.body.innerHTML = '<article><h1>$BTC</h1><p>Which $USDC?</p><a href="/keep">$SOL</a></article>'
     const harness = runtime()
